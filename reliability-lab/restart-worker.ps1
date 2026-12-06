@@ -1,5 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+. "./scripts/project.ps1"
 $cfg=docker compose --profile '*' config --format json | ConvertFrom-Json
 $root="http://127.0.0.1:$($cfg.services.jobmanager.ports[0].published)"
 $jobs=@((Invoke-RestMethod "$root/jobs/overview").jobs | Where-Object { $_.state -eq 'RUNNING' -and $_.name -eq 'HydraFlow environmental validation' })
@@ -8,7 +9,7 @@ $url="$root/jobs/$($jobs[0].jid)/checkpoints"
 $before=Invoke-RestMethod $url
 if ($before.counts.completed -lt 1) { throw 'Wait for a completed checkpoint' }
 $t=[Diagnostics.Stopwatch]::StartNew()
-docker compose -p hydraflow --profile '*' restart taskmanager
+docker compose --profile '*' restart taskmanager
 if ($LASTEXITCODE) { throw 'Worker restart failed' }
 do {
     Start-Sleep -Seconds 2

@@ -38,4 +38,4 @@ volumes:
   kafka-data:
 networks:
   default:
-    name: hydraflow_network
+    name: "${COMPOSE_PROJECT_NAME:-hydraflow}_network"

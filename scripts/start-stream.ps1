@@ -1,6 +1,7 @@
 param([string]$Restore)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+. "$PSScriptRoot/project.ps1"
 if (!(Test-Path 'streaming/flink-jobs/target/hydraflow-stream.jar')) { throw 'Build the Maven reactor first' }
 [void][IO.Directory]::CreateDirectory((Join-Path $PWD '.runtime/flink'))
 $cfg=docker compose --profile '*' config --format json | ConvertFrom-Json

@@ -73,7 +73,7 @@ Daily archive backfills resume from successful request manifests. NWDP accepts a
 | orchestration | Hourly Airflow scheduler | Batch service and persistent scheduler metadata |
 | frontend | FastAPI and built React application on one origin | PostgreSQL, read-only role and frontend/dist |
 
-The start scripts fix the Compose project name to hydraflow. Restart and stop are project-scoped. Host ports can be set with HYDRA_KAFKA_PORT, HYDRA_FLINK_PORT and HYDRA_API_PORT. See the [operations runbook](docs/runbooks/local.md) and [compatibility matrix](COMPATIBILITY_MATRIX.md).
+The start scripts use the dedicated hydraflow project by default. Set HYDRA_PROJECT to a hydraflow-prefixed project name to rehearse a fresh installation in a second checkout with its own .env. Restart and stop are project-scoped. Host ports can be set with HYDRA_KAFKA_PORT, HYDRA_FLINK_PORT and HYDRA_API_PORT. See the [operations runbook](docs/runbooks/local.md) and [compatibility matrix](COMPATIBILITY_MATRIX.md).
 
 ## Verification
 

@@ -1,6 +1,7 @@
 param([switch]$Browser)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+. "$PSScriptRoot/project.ps1"
 $cfg=docker compose --profile '*' config --format json | ConvertFrom-Json
 $env:HYDRA_URL="http://127.0.0.1:$($cfg.services.api.ports[0].published)"
 $ready=Invoke-RestMethod "$env:HYDRA_URL/api/v1/health/ready" -TimeoutSec 10

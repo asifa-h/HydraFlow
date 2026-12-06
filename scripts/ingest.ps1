@@ -5,7 +5,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
-$cfg = docker compose -p hydraflow --profile core config --format json | ConvertFrom-Json
+. "$PSScriptRoot/project.ps1"
+$cfg = docker compose --profile core config --format json | ConvertFrom-Json
 if ($LASTEXITCODE) { throw 'Cannot resolve broker configuration' }
 $env:HYDRA_BOOTSTRAP = "127.0.0.1:$($cfg.services.kafka.ports[0].published)"
 $arguments = @($Source,$Location)
