@@ -1,0 +1,22 @@
+services:
+  airflow:
+    image: apache/airflow:slim-2.10.5-python3.11
+    profiles: [orchestration]
+    restart: unless-stopped
+    mem_limit: 850m
+    command: ["bash","-ec","airflow db migrate && exec airflow scheduler"]
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__PARALLELISM: 1
+      AIRFLOW__SCHEDULER__PARSING_PROCESSES: 1
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+    depends_on: [batch]
+    volumes:
+      - ./orchestration/dags:/opt/airflow/dags:ro
+      - airflow-state:/opt/airflow
+      - airflow-logs:/opt/airflow/logs
+volumes:
+  airflow-state:
+  airflow-logs:

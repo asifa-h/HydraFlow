@@ -1,10 +1,16 @@
 # Compatibility matrix
 
-| Boundary | Selection | Basis and verification |
+| Boundary | Pinned runtime | Verification |
 |---|---|---|
-| Windows host | JDK 17.0.12, Docker Engine 29.10.1 Linux, Compose 5.8.1 | Direct host inspection on 2026-12-06. |
-| Broker and producer | apache/kafka:4.4.0, Kafka Java client 4.4.0, Java release 17 | Existing immutable-by-version Docker image. Use isolated KRaft process and volume. Verify actual protocol round trip. [Kafka](https://kafka.apache.org/44/) |
-| Flink and Kafka connector | Flink 1.20.5, flink-connector-kafka 3.4.0-1.20, Java 17 | Apache lists 3.4.0 for 1.20.x. Package the matching connector with the job. [Connector releases](https://flink.apache.org/downloads/) |
-| Spark and Iceberg | Spark 3.5.x / Scala 2.12 requires iceberg-spark-runtime-3.5_2.12; pin patch releases during storage acceptance | [Iceberg Spark guide](https://iceberg.apache.org/docs/latest/spark-getting-started/). Runtime and JDBC catalog checks pending. |
+| Host | Windows 11, JDK 17.0.12, Maven 3.9.11, Docker 29.10.1, Compose 5.8.1, Node 25.9.0 | Checked locally. Maven lives in .tools and uses the host JDK. |
+| Broker / producer | apache/kafka:4.4.0 and kafka-clients 4.4.0 | KRaft round trip, keyed readback and producer acknowledgements. [Kafka Docker](https://kafka.apache.org/44/getting-started/docker/) |
+| Stream / broker | Flink 1.20.5 Java 17, flink-connector-kafka 3.4.0-1.20 | Connector 3.4.0 is listed for Flink 1.20.x. The initial 1.20.6 image tag was unavailable. Verified the deployed 1.20.5 image against the dedicated Kafka broker. [Flink connector downloads](https://flink.apache.org/downloads/) |
+| Java JSON | Jackson BOM 2.19.4 | Aligns Jackson core, annotations and databind. The initial mixed set caused BufferRecycler.releaseToPool failures. Rebuilt job and tests passed. |
+| Batch / table format | Apache Spark 3.5.7, Scala 2.12, Java 17 in the container, iceberg-spark-runtime-3.5_2.12 1.8.1 | Verified MERGE, latest-revision aggregates, committed Parquet and snapshot queries. [Iceberg Spark](https://iceberg.apache.org/docs/1.8.1/spark-getting-started/) |
+| Spark / object storage | Hadoop AWS 3.3.4, AWS SDK bundle 1.12.262, MinIO RELEASE.2025-09-07T16-13-09Z | Spark uses HadoopFileIO and path-style S3A with the MinIO endpoint. MinIO and mc are pinned by registry digest in compose.storage.yml. [Hadoop S3A](https://hadoop.apache.org/docs/r3.3.4/hadoop-aws/tools/hadoop-aws/index.html) |
+| Catalogue / serving | PostgreSQL 16 alpine image pinned by digest, JDBC driver 42.7.7 | Verified independent catalogue/serving schemas, scoped reader role, transactional materialization and restart. [Iceberg JDBC](https://iceberg.apache.org/docs/latest/jdbc/) |
+| Orchestration | apache/airflow:slim-2.10.5-python3.11 | Hourly DAG completed against the internal Spark runner using the lightweight SequentialExecutor. [Airflow DAGs](https://airflow.apache.org/docs/apache-airflow/2.10.5/core-concepts/dags.html) |
+| Archive / API | Python 3.12.11 container, confluent-kafka 2.11.0, psycopg 3.2.9, FastAPI 0.116.1 | Broker-to-MinIO readback, connection pooling and live API checks. See backend/requirements.txt. |
+| Browser | React 19.1.1, Vite 6.3.6, TypeScript 5.8.3, Tailwind 4.1.12, MapLibre GL 5.6.1, Playwright 1.55.1 | Type-checked production build and Edge smoke. Locked package graph in frontend/package-lock.json. |
 
-Unselected integrations remain in the target specification. An upstream compatibility listing alone cannot verify a cross-service deployment.
+Future connector pins require an isolated integration check. Switching the Java toolchain on Windows is unnecessary for this tested combination.

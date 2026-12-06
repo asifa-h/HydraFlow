@@ -1,0 +1,95 @@
+# HydraFlow
+
+HydraFlow is a local environmental data engineering platform for research and decision support. It preserves source responses, validates Kafka events with Flink, stores revisions in Iceberg and serves committed measurements through PostgreSQL, FastAPI and a React control center. It has no official emergency-warning authority.
+
+Environmental records differ in units, timestamps, identifiers and revision policies. HydraFlow retains those differences so that a researcher can trace a displayed value to a provider response and distinguish field observations, forecasts, reanalysis and synthetic tests.
+
+![HydraFlow control center showing actual stored measurements](docs/images/control-center.png)
+
+## Verified local path
+
+```mermaid
+flowchart LR
+  S["Open-Meteo · USGS · CWC NWDP"] --> J[Java adapters]
+  J --> R["Raw response + manifest"]
+  J --> K["Kafka KRaft"]
+  K --> F["Flink validation and state"]
+  F --> V["Validated, late and DLQ topics"]
+  K --> A[Archiver]
+  V --> A
+  R --> A
+  A --> M["MinIO Bronze"]
+  M --> P["Spark · Iceberg · Parquet"]
+  O["Airflow hourly DAG"] --> P
+  P --> G["PostgreSQL serving"]
+  G --> B[FastAPI]
+  B --> U["React control center"]
+```
+
+The Java producer ingests six real products from three providers. Verified samples include Chennai hourly forecasts, Chennai reanalysis for 1 December 2015, modelled daily river discharge near Tiruchirappalli, USGS gauge height and discharge, CWC Tamil Nadu rainfall and Cauvery river levels. Station metadata comes from the provider. The eight manually configured city coordinates are sampling locations.
+
+On 6 December 2026, PostgreSQL held **307 real revisions and 20 synthetic revisions** after the bounded demonstration. Five simulator messages were quarantined in the initial run. The Airflow scheduler completed its hourly materialization. A worker-restart experiment restored checkpoint 13 and completed checkpoint 14 in 31.7 seconds. These are measurements for one laptop run. [Evidence and limitations](IMPLEMENTATION_STATUS.md) · [Benchmark record](BENCHMARK_RESULTS.md)
+
+## Run on Windows
+
+Use PowerShell from the repository root with a JDK 17 installation, Node and npm, Docker Desktop using Linux containers, Git and Edge. Maven is installed into the ignored .tools directory with a checksum check. The complete demo downloads pinned images and Maven artifacts and needs network access to the data providers. The verified Docker allocation was 7.61 GiB and 12 logical processors. For a small-footprint first experiment, start just Kafka and the host-side Java producer.
+
+```powershell
+.\scripts\setup.ps1
+& .\.tools\apache-maven-3.9.11\bin\mvn.cmd -B package
+.\scripts\start.ps1
+.\scripts\ingest.ps1 weather chennai
+.\scripts\verify.ps1
+```
+
+To build the application, initialize local credentials, ingest samples and exercise the complete flow:
+
+```powershell
+.\scripts\demo.ps1
+.\scripts\smoke-test.ps1 -Browser
+```
+
+Open the [Control Center](http://127.0.0.1:18000/), [OpenAPI reference](http://127.0.0.1:18000/docs) or [Flink UI](http://127.0.0.1:18081/). Use the map origin filter to switch between agency stations and model sampling points. The event inspector exposes the original units, revision, Kafka coordinates and source-response reference.
+
+```powershell
+.\scripts\ingest.ps1 flood tiruchirappalli
+.\scripts\ingest.ps1 usgs USGS-02292740
+.\scripts\ingest.ps1 nwdp-rain -PageSize 8
+.\scripts\ingest.ps1 nwdp-level -PageSize 8
+.\scripts\download-data.ps1 -From 2015-12-01 -To 2015-12-02 -Location chennai
+.\scripts\run-batch.ps1
+.\scripts\stop.ps1
+.\scripts\resume.ps1
+```
+
+Daily archive backfills resume from successful request manifests. NWDP accepts a bounded page size and row offset. Polling mode is available through scripts/poll.ps1. Source rate guards, the local raw spool and the savepoint pointer live under .runtime. Keep that directory and .env when restarting.
+
+| Compose profile | Purpose | Dependencies |
+|---|---|---|
+| core | Kafka and persistent broker data | Host Java producer uses loopback port 19092 by default. |
+| streaming | Flink coordinator and worker | Core topics and the compiled job JAR |
+| lakehouse | MinIO, bucket initializer, archiver and PostgreSQL | Kafka, generated local credentials and raw-response spool |
+| batch | Internal Spark job runner | PostgreSQL JDBC catalogue, MinIO and the checked Spark connectors |
+| orchestration | Hourly Airflow scheduler | Batch service and persistent scheduler metadata |
+| frontend | FastAPI and built React application on one origin | PostgreSQL, read-only role and frontend/dist |
+
+The start scripts fix the Compose project name to hydraflow. Restart and stop are project-scoped. Host ports can be set with HYDRA_KAFKA_PORT, HYDRA_FLINK_PORT and HYDRA_API_PORT. See the [operations runbook](docs/runbooks/local.md) and [compatibility matrix](COMPATIBILITY_MATRIX.md).
+
+## Verification
+
+- Java unit tests cover source parsing, corrected revisions, negative gauge heights, retry decisions and malformed input. Run the Maven test goal from the root.
+- scripts/smoke-test.ps1 checks one served USGS revision against its SHA-256 source response, upstream feature, original Kafka record, archived bytes and Silver/Gold snapshot files.
+- The browser check reads a real event ID from the API, inspects the same record in the UI, opens an observed station marker and verifies the batch table. Its screenshot uses the running application.
+- reliability-lab/restart-worker.ps1 restarts only the HydraFlow worker and requires a restored checkpoint followed by another completed checkpoint. The tests use a local single broker with replication factor one.
+
+## Data contracts and learning
+
+Start with the [project walkthrough](PROJECT_WALKTHROUGH.md), [source catalogue](DATA_SOURCE_CATALOG.md), [measurement dictionary](docs/data-dictionary/measurement.md), [canonical JSON Schema](schemas/json/environment-v1.json) and [learning roadmap](LEARNING_ROADMAP.md). The [flow ownership document](docs/architecture/flows.md) describes archival, streaming and scheduled batch responsibilities.
+
+Open-Meteo and its model providers supply forecast and historical products. The modelled flood product uses Copernicus Emergency Management Service GloFAS. USGS supplies provisional gauge and discharge observations. The Central Water Commission supplies the NWDP products. Map land geometry comes from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/). Data reuse and attribution follow each provider's terms. The repository licence applies to HydraFlow code.
+
+## Security and remaining scope
+
+Secrets are generated locally in ignored .env. PostgreSQL separates writer and API reader roles. MinIO has a bucket-scoped application principal. Kafka and Flink use local plaintext connections. Keep these services behind loopback and the private Compose network. Deployment to a shared environment requires TLS, broker ACLs, external secret storage, replicated infrastructure and tested backups.
+
+See [known issues](KNOWN_ISSUES.md) and the [full development specification](docs/MASTER_SPEC.md). Historical replay, Trino/dbt, schema registry, observability, CDC and satellite processing have separate acceptance gates. No performance or disaster-response certification is claimed.

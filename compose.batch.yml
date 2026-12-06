@@ -1,0 +1,18 @@
+services:
+  batch:
+    image: apache/spark:3.5.7-scala2.12-java17-python3-ubuntu
+    profiles: [batch]
+    entrypoint: ["/usr/bin/python3","/hydra/job_server.py"]
+    mem_limit: 1850m
+    restart: unless-stopped
+    environment:
+      AWS_ACCESS_KEY_ID: hydra-store
+      AWS_SECRET_ACCESS_KEY: ${HYDRA_STORE_SECRET:-}
+      WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
+      SPARK_LOCAL_IP: 127.0.0.1
+    depends_on:
+      postgres: {condition: service_healthy}
+      store-init: {condition: service_completed_successfully}
+    volumes:
+      - ./.tools/spark-jars:/hydra-jars:ro
+      - ./batch:/hydra:ro

@@ -11,4 +11,4 @@
 | Trino / dbt | Iceberg snapshots | Analyst queries and derived marts | P1. Spark owns base facts, dbt owns downstream SQL models. |
 | Debezium / replay | Station configuration / immutable historical archive | Isolated CDC / replay topics | Independent consumers. Keep live measurements and official alerts isolated. |
 
-Catalog target is a PostgreSQL-backed Iceberg JDBC catalog. Use S3FileIO with an explicit MinIO endpoint. Both Spark and Trino need independent cross-engine validation before adoption. Model forecasts have a valid time and a nullable issue time. A gauge observation can have a negative value relative to its datum. Stream freshness rules apply separately to historical backfills.
+Catalog target is a PostgreSQL-backed Iceberg JDBC catalog. The local Spark deployment uses Hadoop S3A with an explicit MinIO endpoint and a PostgreSQL JDBC catalogue. Both Spark and Trino need independent cross-engine validation before adoption. Model forecasts have a valid time and a nullable issue time. A gauge observation can have a negative value relative to its datum. Stream freshness rules apply separately to historical backfills.

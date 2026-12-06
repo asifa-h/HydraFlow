@@ -1,0 +1,62 @@
+services:
+  minio:
+    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    profiles: [lakehouse]
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: hydra-admin
+      MINIO_ROOT_PASSWORD: ${HYDRA_MINIO_PASSWORD:-}
+    mem_limit: 420m
+    restart: unless-stopped
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:9000/minio/health/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+  store-init:
+    image: minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
+    profiles: [lakehouse]
+    depends_on:
+      minio: {condition: service_healthy}
+    environment:
+      ADMIN_PASSWORD: ${HYDRA_MINIO_PASSWORD:-}
+      STORE_SECRET: ${HYDRA_STORE_SECRET:-}
+    volumes: [./infrastructure/minio:/hydraflow:ro]
+    entrypoint: ["/bin/sh","/hydraflow/setup.sh"]
+  postgres:
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    profiles: [lakehouse]
+    restart: unless-stopped
+    mem_limit: 320m
+    environment:
+      POSTGRES_DB: hydraflow
+      POSTGRES_USER: hydra_admin
+      POSTGRES_PASSWORD: ${HYDRA_DB_PASSWORD:-}
+      WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
+      READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U hydra_admin -d hydraflow"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+  archiver:
+    build: {context: ., dockerfile: backend/Dockerfile}
+    image: hydraflow-services:0.1.0
+    profiles: [lakehouse]
+    command: ["python","-m","lakehouse.archive"]
+    restart: on-failure
+    mem_limit: 200m
+    environment:
+      AWS_ACCESS_KEY_ID: hydra-store
+      AWS_SECRET_ACCESS_KEY: ${HYDRA_STORE_SECRET:-}
+    depends_on:
+      kafka: {condition: service_healthy}
+      store-init: {condition: service_completed_successfully}
+    volumes: [./.runtime:/spool:ro]
+volumes:
+  minio-data:
+  postgres-data:

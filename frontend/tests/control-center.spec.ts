@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test'
+
+test('an observed gauge travels from the API to the event inspector',async({page,request})=>{
+  const response=await request.get('/api/v1/observations?origin=observed&limit=1')
+  expect(response.ok()).toBeTruthy()
+  const {items}=await response.json()
+  expect(items.length).toBe(1)
+  await page.goto('/')
+  await expect(page.getByRole('heading',{name:'Platform overview'})).toBeVisible()
+  await expect(page.getByRole('cell',{name:'usgs-continuous'})).toBeVisible()
+  await page.screenshot({path:'../docs/images/control-center.png', fullPage:true})
+  await page.getByRole('button',{name:'Event explorer'}).click()
+  await page.getByLabel('Origin').selectOption('observed')
+  await page.getByRole('button',{name:'Inspect'}).first().click()
+  await expect(page.locator('pre')).toContainText(items[0].event_id)
+  await expect(page.locator('pre')).toContainText('raw_object_uri')
+  await page.getByRole('button',{name:'Monitoring map'}).click()
+  await page.getByLabel('Origin').selectOption('observed')
+  await expect(page.getByRole('button',{name:'Show '+items[0].site})).toBeVisible()
+  await page.getByRole('button',{name:'Batch history'}).click()
+  await expect(page.locator('tbody tr').first()).toBeVisible()
+})

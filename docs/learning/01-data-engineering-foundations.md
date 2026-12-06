@@ -1,0 +1,27 @@
+# Data engineering foundations
+
+An environmental dataset is a sequence of claims about the world. A data pipeline preserves who made each claim and when it was valid.
+
+A provider can correct a reading after publication. Distinguish event time, retrieval time, storage commit time and revision identity.
+
+## Follow the implementation
+
+Read schemas/json/environment-v1.json and docs/data-dictionary/measurement.md. Events.make attaches a logical series identity and a content or provider revision. The run manifest links it to raw bytes.
+
+## Run an experiment
+
+```powershell
+Get-ChildItem .runtime/manifests
+```
+
+Trace one reported value to its source unit and UTC time.
+
+## Debugging and recovery
+
+A repeated delivery belongs to the same revision; a correction can add a different revision.
+
+## Interview, exercise and assessment
+
+Can two stations report the same value at the same instant? Yes; their station and series identity distinguishes them. Compare the hash for a retried record with one whose measurement changed. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
+
+[Official reference](https://www.usgs.gov/mission-areas/water-resources)

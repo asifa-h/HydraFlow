@@ -21,6 +21,7 @@ for ($i=0; $i -lt 60; $i++) {
 if (!$ready) { throw 'No Flink worker registered' }
 $jobs=(Invoke-RestMethod "http://127.0.0.1:$port/jobs/overview").jobs
 if ($jobs | Where-Object { $_.name -eq 'HydraFlow environmental validation' -and $_.state -in 'RUNNING','CREATED','RESTARTING' }) { return }
+if (!$Restore -and (Test-Path '.runtime/flink-restore.txt')) { $Restore=(Get-Content -Raw '.runtime/flink-restore.txt').Trim() }
 $options=@()
 if ($Restore) { $options=@('-s',$Restore) }
 docker compose --profile '*' exec -T jobmanager flink run -d @options -c io.hydraflow.stream.StreamJob /hydra-jobs/hydraflow-stream.jar

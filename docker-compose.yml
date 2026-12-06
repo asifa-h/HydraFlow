@@ -1,4 +1,5 @@
 name: hydraflow
+include: [compose.streaming.yml, compose.storage.yml, compose.batch.yml, compose.orchestration.yml, compose.frontend.yml]
 services:
   kafka:
     image: apache/kafka:4.4.0
