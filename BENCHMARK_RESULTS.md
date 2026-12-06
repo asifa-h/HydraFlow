@@ -1,3 +1,3 @@
 # Benchmark results
 
-No throughput or recovery benchmark has been published. The 1,000 events/s and 10 million rows in the specification are targets. Record dataset, seed, hardware, interval, retries, missing records, duplicate identities, p50/p95/p99 and peak memory with each measured run.
+On 2026-12-06 the dedicated Flink worker restarted during a 316-input development run (291 API records, 25 simulator messages). Checkpoint 13 restored and checkpoint 14 completed within 31.679 seconds measured from restart invocation, polling every two seconds. The engine had 12 logical CPUs and 7.61 GiB. See reliability-lab/restart-worker.ps1. This measures worker recovery for one job; throughput and data-loss benchmarks are pending. The 1,000 events/s and 10 million rows in the specification are targets. Record dataset, seed, hardware, interval, retries, missing records, duplicate identities, p50/p95/p99 and peak memory with each measured run.

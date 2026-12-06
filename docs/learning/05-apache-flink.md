@@ -1,0 +1,9 @@
+# Flink and event time
+
+Flink keeps a running calculation as events arrive. HydraFlow uses separate JobManager and TaskManager processes. The coordinator schedules operators and coordinates checkpoints. The worker reads Kafka partitions, validates data and keeps keyed state.
+
+Wire.java carries the original Kafka key, topic, partition and offset through validation. Validation.java routes contract failures to quarantine. StreamJob.java uses event identity and a seven-day TTL for deduplication. Observed measurements enter an hourly window. Forecasts and historical series can have distant timestamps, so the observation window receives just station observations.
+
+Start with scripts/start-stream.ps1. Inspect the Flink UI on the configured loopback port. Checkpoint files live under .runtime/flink. Use reliability-lab/restart-worker.ps1 to interrupt the dedicated worker and require both a restoration and a subsequent successful checkpoint. An interrupted Kafka sink can repeat an acknowledged output. Downstream merges use revision identity.
+
+Try a synthetic invalid unit and inspect hydro.dead-letter. Explain why a very high but possible water level passes validation. What closes an event-time window when a station goes silent? Compare a late reading, a duplicated revision and a corrected revision. As an exercise, implement a revision-aware sliding calculation and test the state after restoration. [Flink checkpoints](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/dev/datastream/fault-tolerance/checkpointing/)
