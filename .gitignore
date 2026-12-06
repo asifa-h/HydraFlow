@@ -1,0 +1,11 @@
+.env
+.runtime/
+.tools/
+target/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.log
+*.iml
+.idea/
