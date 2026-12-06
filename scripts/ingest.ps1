@@ -1,0 +1,15 @@
+param(
+    [Parameter(Mandatory)][ValidateSet('weather','history','flood','usgs','simulate')][string]$Source,
+    [string]$Location = 'chennai', [string]$Day, [int]$Count = 100, [int]$Seed = 42,
+    [int]$Sensors = 8, [int]$Rate = 100, [double]$FaultRate = 0.1
+)
+$ErrorActionPreference = 'Stop'
+Set-Location (Join-Path $PSScriptRoot '..')
+$cfg = docker compose -p hydraflow --profile core config --format json | ConvertFrom-Json
+if ($LASTEXITCODE) { throw 'Cannot resolve broker configuration' }
+$env:HYDRA_BOOTSTRAP = "127.0.0.1:$($cfg.services.kafka.ports[0].published)"
+$arguments = @($Source,$Location)
+if ($Day) { $arguments += $Day }
+if ($Source -eq 'simulate') { $arguments = @($Source,$Count,$Seed,$Sensors,$Rate,$FaultRate.ToString([cultureinfo]::InvariantCulture)) }
+& java '-Dorg.slf4j.simpleLogger.defaultLogLevel=warn' -jar ingestion/java-producer/target/hydraflow-ingest.jar @arguments
+if ($LASTEXITCODE) { throw "$Source ingestion failed" }

@@ -1,0 +1,42 @@
+{
+  "chennai": {
+    "latitude": 13.0827,
+    "longitude": 80.2707,
+    "kind": "sampling_location"
+  },
+  "coimbatore": {
+    "latitude": 11.0168,
+    "longitude": 76.9558,
+    "kind": "sampling_location"
+  },
+  "cuddalore": {
+    "latitude": 11.748,
+    "longitude": 79.7714,
+    "kind": "sampling_location"
+  },
+  "tiruchirappalli": {
+    "latitude": 10.8155,
+    "longitude": 78.6965,
+    "kind": "sampling_location"
+  },
+  "thanjavur": {
+    "latitude": 10.787,
+    "longitude": 79.1378,
+    "kind": "sampling_location"
+  },
+  "madurai": {
+    "latitude": 9.9252,
+    "longitude": 78.1198,
+    "kind": "sampling_location"
+  },
+  "tirunelveli": {
+    "latitude": 8.7139,
+    "longitude": 77.7567,
+    "kind": "sampling_location"
+  },
+  "nagapattinam": {
+    "latitude": 10.7656,
+    "longitude": 79.8424,
+    "kind": "sampling_location"
+  }
+}

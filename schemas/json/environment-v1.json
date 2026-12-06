@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HydraFlow environmental measurement",
+  "type": "object",
+  "required": [
+    "event_id",
+    "schema_version",
+    "source",
+    "source_type",
+    "data_origin",
+    "sensor_id",
+    "record_key",
+    "event_type",
+    "event_time",
+    "ingestion_time",
+    "forecast_issue_time",
+    "forecast_valid_time",
+    "location",
+    "measurement",
+    "quality",
+    "metadata"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_type": {
+      "enum": [
+        "api",
+        "file",
+        "simulator"
+      ]
+    },
+    "data_origin": {
+      "enum": [
+        "observed",
+        "forecast",
+        "reanalysis",
+        "synthetic"
+      ]
+    },
+    "sensor_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record_key": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string"
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ingestion_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "forecast_issue_time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "forecast_valid_time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "location": {
+      "type": "object",
+      "required": [
+        "latitude",
+        "longitude",
+        "kind"
+      ],
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "kind": {
+          "enum": [
+            "sampling_location",
+            "monitoring_station",
+            "synthetic_sensor"
+          ]
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": [
+        "original_value",
+        "original_unit",
+        "value",
+        "unit",
+        "reference_datum"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "original_value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "original_unit": {
+          "type": "string"
+        },
+        "reference_datum": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "quality": {
+      "type": "object",
+      "required": [
+        "status",
+        "flags"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "is_synthetic",
+        "logical_id",
+        "revision",
+        "trace_id",
+        "raw_object_uri",
+        "source_record_id"
+      ],
+      "properties": {
+        "is_synthetic": {
+          "type": "boolean"
+        },
+        "logical_id": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "raw_object_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_record_id": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
