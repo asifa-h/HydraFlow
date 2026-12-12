@@ -43,3 +43,15 @@ flowchart LR
 | Fresh browser and API data | The provenance smoke matched event `b8121a5659c880c3c41997737830009cd02074fd4a2383a3053f78428f230314` to USGS feature `de4c1c7e-0c61-4698-bd30-c8716bbdfa49`, live raw water-level partition 2, offset 15. Edge passed in 3.3 seconds including runner startup. The live API returned three UNKNOWN assessments. |
 
 On this host the optional analytics engine and the full live stack together exhausted C: twice. Use separate runtime windows when capacity is limited. Run an orderly `scripts/stop.ps1` before the analytics window. `scripts/verify-analytics.ps1` starts the catalog and warehouse dependencies from preserved volumes. Stop Trino after verification and use `scripts/resume.ps1` for the live pipeline.
+
+## Verification on 12 December 2026
+
+The live services were stopped with `scripts/stop.ps1` before running `scripts/verify-analytics.ps1`. The check used the published results of batch `5f5593c9-bc23-55b3-bc6a-7758a5303470`.
+
+| Check | Observed result |
+|---|---|
+| Snapshot reconciliation | Silver snapshot `233171860420328803` contained 349 revisions, matching PostgreSQL. Gold snapshot `7116229695615678393` contained 329 samples, matching the distinct real logical IDs in Silver. The 20 synthetic revisions were excluded. |
+| dbt incremental model | `stg_revision_quality` merged two rows at 17:10:49 UTC. All 13 build nodes passed. The repeat merged zero rows and all 10 selected nodes passed. |
+| dbt source and docs | Source freshness passed with a latest ingestion age of 1230.822714 seconds. This check covers the table as a whole. Individual providers can be older. The catalog was generated at 17:11:30 UTC. |
+| Trino examples | All nine SQL files executed. Station measurements returned 26 rows, station thresholds 3 rows, source freshness 9 rows and the time window 63 rows. |
+| Return to live operation | After Trino stopped, `scripts/resume.ps1` restored live from `savepoint-a0088f-29a245556f1b` and replay from `savepoint-35fb75-a1e2d60600db`. Flink reported both jobs running with completed checkpoints 2539 and 2307 respectively. Monitoring reported six healthy targets and 30 populated dashboard queries. |

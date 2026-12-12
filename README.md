@@ -10,7 +10,7 @@ Environmental records differ in units, timestamps, identifiers and revision poli
 
 ```mermaid
 flowchart LR
-  S["Open-Meteo · USGS · CWC NWDP"] --> J[Java adapters]
+  S["Open-Meteo · USGS · CWC NWDP · NWS"] --> J[Java adapters]
   J --> R["Raw response + manifest"]
   J --> K["Kafka KRaft"]
   K --> F["Flink validation and state"]
@@ -22,13 +22,14 @@ flowchart LR
   M --> P["Spark · Iceberg · Parquet"]
   O["Airflow hourly DAG"] --> P
   P --> G["PostgreSQL serving"]
+  P --> Q["Trino · dbt quality models"]
   G --> B[FastAPI]
   B --> U["React control center"]
 ```
 
 The Java producer ingests eight measurement products from four providers and a separate stream of official NWS alerts. Verified samples include Chennai hourly forecasts, Chennai reanalysis for 1 December 2015, modelled daily river discharge near Tiruchirappalli, USGS gauge height and discharge, CWC Tamil Nadu rainfall and Cauvery river levels. Station metadata comes from the provider. The eight manually configured city coordinates are sampling locations.
 
-On 6 December 2026, PostgreSQL held **325 real measurement revisions and 20 synthetic revisions** after the bounded demonstration. Twelve upstream NWS alerts were stored separately. Five simulator messages were quarantined in the initial run. The Airflow scheduler completed its hourly materialization. A worker-restart experiment restored checkpoint 13 and completed checkpoint 14 in 31.7 seconds. These are measurements for one laptop run. [Evidence and limitations](IMPLEMENTATION_STATUS.md) · [Benchmark record](BENCHMARK_RESULTS.md)
+On 12 December 2026, PostgreSQL held **329 real measurement revisions and 20 labeled synthetic revisions** across nine datasets. Twelve upstream NWS alerts were stored separately. The hourly Airflow materialization succeeded. After a controlled worker restart both live validation and replay restored their own state and completed new checkpoints within 27.41 seconds. These figures describe a bounded laptop run. [Evidence and limitations](IMPLEMENTATION_STATUS.md) · [Benchmark record](BENCHMARK_RESULTS.md)
 
 ## Run on Windows
 
@@ -56,6 +57,9 @@ Open the [Control Center](http://127.0.0.1:18000/), [OpenAPI reference](http://1
 .\scripts\ingest.ps1 usgs USGS-02292740
 .\scripts\ingest.ps1 nwdp-rain -PageSize 8
 .\scripts\ingest.ps1 nwdp-level -PageSize 8
+.\scripts\ingest.ps1 nws-observation KNYC
+.\scripts\ingest.ps1 nws-forecast central-park-sample
+.\scripts\ingest.ps1 nws-alerts NY
 .\scripts\download-data.ps1 -From 2015-12-01 -To 2015-12-02 -Location chennai
 .\scripts\run-batch.ps1
 .\scripts\stop.ps1
@@ -85,7 +89,7 @@ The start scripts use the dedicated hydraflow project by default. Set HYDRA_PROJ
 - Java unit tests cover source parsing, corrected revisions, negative gauge heights, retry decisions and malformed input. Run the Maven test goal from the root.
 - scripts/smoke-test.ps1 checks one served USGS revision against its SHA-256 source response, upstream feature, original Kafka record, archived bytes and Silver/Gold snapshot files.
 - The browser check reads a real event ID from the API, inspects the same record in the UI, opens an observed station marker and verifies the batch table. Its screenshot uses the running application.
-- reliability-lab/restart-worker.ps1 restarts only the HydraFlow worker and requires a restored checkpoint followed by another completed checkpoint. The tests use a local single broker with replication factor one.
+- `reliability-lab/restart-worker.ps1` restarts the local HydraFlow worker. It checks each enabled Flink job for a new restore and a later completed checkpoint. The latest report is in `.runtime/recovery.json` and dated results are in `.runtime/experiments`.
 
 ## Data contracts and learning
 

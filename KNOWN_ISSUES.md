@@ -2,7 +2,7 @@
 
 | Area | Evidence and impact | Next check |
 |---|---|---|
-| Disk capacity | C: had 6,464,716,800 bytes available before analytics verification on 9 December, then reached zero during the follow-up USGS fetch. After removing three rebuildable directories in the stopped rehearsal, 150,233,088 bytes remained at the next check. The API and Flink endpoints refused connections. | Inspect free space before adding service images or high-volume tests. Keep project data and avoid Docker-wide cleanup. |
+| Disk capacity | C: had 6,464,716,800 bytes available before analytics verification on 9 December, then reached zero during the follow-up USGS fetch. After removing three rebuildable directories in the stopped rehearsal, 150,233,088 bytes remained at the next check. The API and Flink endpoints refused connections during that incident. On 12 December both recovered. The analytics run passed with the live services stopped, and both Flink jobs resumed after Trino stopped. | Inspect free space before adding service images or high-volume tests. Keep project data and avoid Docker-wide cleanup. |
 | IMD | Anonymous request to the documented state rainfall API returned 401 and an API-key error. | Test authorized access once credentials are available. |
 | NWDP | CWC rows include local acquisition times without offsets. Resource metadata labels the licence Other (Open) without a licence URL. | Preserve and flag the Asia/Kolkata assumption. Confirm terms and datum before redistributing extracts or comparing gauge elevations. |
 | Forecast identity | Open-Meteo requests return valid times without issue times. A content digest distinguishes changed values for the same location, field and hour. | Add run-specific model metadata where the provider exposes it. |
