@@ -11,7 +11,7 @@ services:
       WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
       SPARK_LOCAL_IP: 127.0.0.1
     depends_on:
-      postgres: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
       store-init: {condition: service_completed_successfully}
     volumes:
       - ./.tools/spark-jars:/hydra-jars:ro

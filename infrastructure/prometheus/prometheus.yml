@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 12s
+
+scrape_configs:
+  - job_name: hydraflow
+    static_configs:
+      - targets: [database, kafka, flink, sources, resources, api]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: component
+      - source_labels: [component]
+        target_label: __metrics_path__
+        replacement: /metrics/$1
+      - target_label: __address__
+        replacement: exporter:9091

@@ -1,0 +1,73 @@
+services:
+  exporter:
+    profiles: [observability]
+    image: hydraflow-services:0.1.0
+    build: {context: ., dockerfile: backend/Dockerfile}
+    command: ["uvicorn", "monitoring.exporter:app", "--host", "0.0.0.0", "--port", "9091", "--no-access-log"]
+    restart: on-failure
+    mem_limit: 160m
+    environment:
+      READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
+    volumes:
+      - ./monitoring:/app/monitoring:ro
+      - ./.runtime:/spool:ro
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',9091),3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus@sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9
+    mem_limit: 300m
+    restart: on-failure
+    ports: ["127.0.0.1:${HYDRA_PROMETHEUS_PORT:-19090}:9090"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      exporter: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
+    mem_limit: 370m
+    restart: on-failure
+    ports: ["127.0.0.1:${HYDRA_GRAFANA_PORT:-13000}:3000"]
+    environment:
+      GF_SECURITY_ADMIN_USER: hydra-admin
+      GF_SECURITY_ADMIN_PASSWORD: ${HYDRA_GRAFANA_PASSWORD:-}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/hydra-dashboards/pipeline.json
+    entrypoint: ["/bin/sh", "-ec", 'test -n "$$GF_SECURITY_ADMIN_PASSWORD" || { echo "Run scripts/init-local.ps1 first"; exit 1; }; exec /run.sh']
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/hydra-dashboards:ro
+    depends_on:
+      prometheus: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+volumes:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,572 @@
+{
+  "uid": "hydra-data",
+  "title": "HydraFlow · Source quality",
+  "description": "Arrival times, observation age, revisions and measured latency. Timing is available for new fetches.",
+  "tags": [
+    "hydraflow"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "hydraflow"
+      ],
+      "title": "HydraFlow",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Real revisions",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hydraflow_revisions{origin!=\"synthetic\"})",
+          "legendFormat": "Real",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Synthetic revisions",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(hydraflow_revisions{origin=\"synthetic\"})",
+          "legendFormat": "Synthetic",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Late records",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_archived_exceptions{topic=\"hydro.late-events\"}",
+          "legendFormat": "Stored",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Latest batch additions",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "h": 4,
+        "w": 6
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "light-blue"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_batch_new_revisions",
+          "legendFormat": "New",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Last real receipt age",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - hydraflow_received_timestamp_seconds{origin!=\"synthetic\"}",
+          "legendFormat": "{{source}} · {{origin}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Time since ingestion of the most recent published revision per source."
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Last observation age",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - hydraflow_observed_timestamp_seconds",
+          "legendFormat": "{{source}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Historical imports show their actual age."
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Latest page request duration",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_http_seconds",
+          "legendFormat": "{{source}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Includes retries. Only sources with an instrumented run appear."
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Final HTTP failures",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_http_failures",
+          "legendFormat": "{{source}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Counts terminal errors in instrumented fetches."
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Validation delay",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_validation_delay_seconds",
+          "legendFormat": "{{source}} · {{origin}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Mean of timed receipt-to-validation delays for published rows."
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "First publication delay",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hydraflow_publish_delay_seconds",
+          "legendFormat": "Latest timed real batch",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "description": "Maximum ingestion-to-insert delay for new real revisions in the last applicable batch."
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Source run outcomes",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (hydraflow_source_runs)",
+          "legendFormat": "{{status}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Revisions by origin",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "hydra-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "h": 8,
+        "w": 12
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (origin) (hydraflow_revisions)",
+          "legendFormat": "{{origin}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

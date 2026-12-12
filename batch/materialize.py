@@ -1,6 +1,7 @@
 """Materialize an archived validated Kafka stream as Parquet-backed Iceberg tables."""
 import os
 import sys
+import time
 import uuid
 from pyspark.sql import SparkSession, functions as F
 
@@ -81,24 +82,29 @@ def snapshot(spark, table):
     return spark.sql(f"SELECT snapshot_id FROM hydro.{table}.snapshots ORDER BY committed_at DESC LIMIT 1").first()[0]
 
 
-def publish(spark, conn, rows, run):
+def publish(spark, conn, rows, run, started):
     # Stage appends can repeat after a task retry. The final transaction resolves duplicate event IDs.
     rows.withColumn("run_key", F.lit(run)).write.jdbc(DB, "serving.stage", mode="append",
         properties={"user": "hydra_writer", "password": PASSWORD, "driver": "org.postgresql.Driver"})
     conn.setAutoCommit(False)
     try:
-        statement = conn.prepareStatement("""INSERT INTO serving.observation
+        statement = conn.prepareStatement("""WITH added AS (
+            INSERT INTO serving.observation
             SELECT DISTINCT ON(event_id) event_id,logical_id,revision,source,origin,site,kind,event_time,
             received,value,unit,latitude,longitude,payload::jsonb FROM serving.stage WHERE run_key=?
-            ORDER BY event_id,received ON CONFLICT(event_id) DO NOTHING""")
+            ORDER BY event_id,received ON CONFLICT(event_id) DO NOTHING
+            RETURNING received, origin)
+            INSERT INTO serving.batch_run(id,finished,observations,silver_snapshot,gold_snapshot,
+                elapsed_seconds,new_revisions,max_publish_delay_seconds)
+            SELECT ?::uuid,clock_timestamp(),(SELECT count(*) FROM serving.observation) + count(*),?,?,?,count(*),
+                   max(extract(epoch FROM clock_timestamp() - received)) FILTER (WHERE origin <> 'synthetic')
+            FROM added""")
+        # The data-modifying CTE and the outer query see the same pre-insert snapshot.
         statement.setString(1, run)
-        statement.executeUpdate()
-        statement.close()
-        statement = conn.prepareStatement("""INSERT INTO serving.batch_run(id,observations,silver_snapshot,gold_snapshot)
-            SELECT ?::uuid,count(*),?,? FROM serving.observation ON CONFLICT(id) DO NOTHING""")
-        statement.setString(1, run)
-        statement.setLong(2, snapshot(spark, "silver.measurements"))
-        statement.setLong(3, snapshot(spark, "gold.daily"))
+        statement.setString(2, run)
+        statement.setLong(3, snapshot(spark, "silver.measurements"))
+        statement.setLong(4, snapshot(spark, "gold.daily"))
+        statement.setDouble(5, time.monotonic() - started)
         statement.executeUpdate()
         statement.close()
         statement = conn.prepareStatement("DELETE FROM serving.stage WHERE run_key=?")
@@ -112,6 +118,7 @@ def publish(spark, conn, rows, run):
 
 
 def main(run):
+    started = time.monotonic()
     spark = session()
     spark.sparkContext.setLogLevel("WARN")
     jvm = spark.sparkContext._gateway.jvm
@@ -124,7 +131,7 @@ def main(run):
         check = conn.prepareStatement("SELECT 1 FROM serving.batch_run WHERE id=?::uuid")
         check.setString(1, run)
         if not check.executeQuery().next():
-            publish(spark, conn, lake(spark), run)
+            publish(spark, conn, lake(spark), run, started)
     finally:
         conn.close()
         spark.stop()

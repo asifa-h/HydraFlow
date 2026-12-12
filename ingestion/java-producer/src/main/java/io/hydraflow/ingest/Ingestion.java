@@ -39,7 +39,16 @@ final class Ingestion {
                 Set<URI> seen=new HashSet<>();
                 while (url!=null) {
                     if (!seen.add(url) || seen.size()>1000) throw new IllegalStateException("Pagination loop or page budget exceeded");
-                    byte[] bytes=http.get(url);
+                    long requestStart = System.nanoTime();
+                    byte[] bytes;
+                    try {
+                        bytes = http.get(url);
+                    } catch (java.io.IOException | InterruptedException failure) {
+                        run.put("http_failed", true);
+                        throw failure;
+                    } finally {
+                        run.put("last_http_seconds", (System.nanoTime() - requestStart) / 1_000_000_000.0);
+                    }
                     Instant received=Instant.now();
                     String raw=store.archive(adapter.id(),bytes,received);
                     pages.addObject().put("request",url.toString()).put("received",received.toString()).put("raw_object_uri",raw).put("sha256",Json.digest(bytes));

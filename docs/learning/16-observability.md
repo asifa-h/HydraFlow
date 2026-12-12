@@ -6,12 +6,13 @@ A source trace links manifest and record. Broker lag measures offsets. Checkpoin
 
 ## Follow the implementation
 
-Read BENCHMARK_RESULTS.md, scripts/verify.ps1 and reliability-lab/restart-worker.ps1. The recovery script requires a restored checkpoint and a later completed checkpoint. Docker stats samples memory outside the application.
+Read [the monitoring runbook](../runbooks/monitoring.md), monitoring/exporter.py and scripts/sample-resources.ps1. The exporter reads broker offsets without joining consumer groups. Compare the two Flink checkpoint series with the job-level REST responses. The host watcher samples only the active project's containers.
 
 ## Run an experiment
 
 ```powershell
-docker compose --profile '*' stats --no-stream
+.\scripts\start-monitoring.ps1
+.\scripts\verify-monitoring.ps1
 ```
 
 Compare a healthy service, an empty result and stale data. Each state needs a different user-facing explanation.

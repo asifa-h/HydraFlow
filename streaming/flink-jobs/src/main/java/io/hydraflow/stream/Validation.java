@@ -49,7 +49,7 @@ final class Validation {
                 (Set.of("relative_humidity_2m","relative_humidity").contains(type) && (value<0 || value>100))) throw new IllegalArgumentException("Measurement outside physical range");
             ObjectNode quality=e.withObject("/quality"); quality.put("status","validated");
             if ("observed".equals(origin) && time.isBefore(received.minus(Duration.ofHours(6)))) quality.withArray("flags").add("stale_at_ingestion");
-            e.withObject("/metadata").set("kafka",kafka);
+            e.withObject("/metadata").put("validated_at", Instant.now().toString()).set("kafka",kafka);
             return Wire.route(VALID,key,e);
         } catch (RuntimeException err) {
             ObjectNode dlq=Wire.object().put("error_code",code).put("reason",err.toString()).put("failed_at",Instant.now().toString()).put("retry_count",0);
