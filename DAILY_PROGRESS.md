@@ -33,3 +33,7 @@
 ### Sustained recovery
 
 Verified the private recovery profile with 1,000 baseline messages, 6,000 continuous messages and 10,000 burst messages. The initial coordinator readiness and Windows checkpoint problems are recorded with the [benchmark evidence](BENCHMARK_RESULTS.md#sustained-load-on-12-december-2026). All three final ID comparisons passed. Nine JVM tests passed, including a local HTTP timeout followed by 429 and success. Three Python harness tests passed, including simultaneous loss and duplication. PostgreSQL and MinIO outage probes recovered. All lab services stopped with their storage retained.
+
+### PostgreSQL CDC
+
+Verified an isolated snapshot, metadata changes, threshold freshness propagation, exact-coordinate retry, connector restart, deletes and tombstones. The consumer API read a running task, an active logical slot and 12 history entries. Stopped the test profile. [Coordinate and latency evidence](docs/runbooks/cdc.md).

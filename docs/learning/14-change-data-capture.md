@@ -1,27 +1,9 @@
 # Change data capture
 
-CDC captures changes in a database transaction log. HydraFlow plans to use it for station configuration and threshold history.
+Follow [the CDC runbook](../runbooks/cdc.md) to start a dedicated fixture. Compare infrastructure/cdc/init.sql, changes.py and test_flow.py. Locate the publisher, the pgoutput slot, the three topic transforms and the transaction that advances current_state before committing Kafka delivery.
 
-A PostgreSQL replication slot retains WAL. Debezium tracks offsets and emits table change records; deletes may include tombstones.
+The WAL position identifies source progress. A Kafka offset identifies a physical record within one partition. A row key identifies the operational entity. Explain why the three are distinct. Watch the connector stop and estimate how long the remaining WAL retention could accommodate a measured change rate.
 
-## Follow the implementation
+Read cdc.history for the station rename and trace both labels. Modify the test to change active twice, then deliver the earlier Kafka coordinate again. Check that the newer label and active flag survive. Add an assertion proving that no observation was changed. How would you reconstruct past configuration if effective time differed from commit time?
 
-Read docs/architecture/flows.md and infrastructure/kafka/topics.sh. The Kafka topic list reserves CDC destinations. Publishing source measurements uses the independent Java ingestion path.
-
-## Run an experiment
-
-```powershell
-Get-Content infrastructure/kafka/topics.sh
-```
-
-Identify the source of truth for a station threshold and the key a consumer would upsert.
-
-## Debugging and recovery
-
-An inactive replication slot can retain disk-intensive WAL. Bound retention and monitor connector progress before enabling logical replication.
-
-## Interview, exercise and assessment
-
-How can a feedback loop arise? A consumer writing back into its own captured table can produce another change. Design insert, update and delete tests for a station activation record. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
-
-[Official reference](https://debezium.io/documentation/reference/stable/connectors/postgresql.html)
+If the worker is healthy but records stop, inspect task status, slot activity, retained bytes, projection heartbeat and the three topic positions separately. Review the snapshot and recovery procedure before taking any action that alters offsets.

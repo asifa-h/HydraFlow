@@ -199,3 +199,7 @@
 ## ADR-015 · Load isolation
 
 Use separate Compose projects with internal networks, named checkpoint storage and per-run credentials. The test profile reuses the streaming JAR and Spark job. A separate probe archives validated results in batches for reconciliation. This avoids a large number of synthetic objects in the research warehouse. Test the production archiver separately. Keep consumer controls and Docker access out of the application.
+
+## ADR-016 · Configuration publication
+
+Publish only source configuration, station configuration and the existing station thresholds. Project changes into a separate unreplicated schema using one transaction per Kafka coordinate. Preserve tombstones and log positions. Keep per-record provider metadata and current configuration distinct. A failed or paused connector can increase retained WAL. Cap the local slot budget and monitor slot state.

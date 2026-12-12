@@ -14,6 +14,7 @@
 | Schema Registry | Apicurio Registry 3.4.0, PostgreSQL, jsonschema 4.25.0 | SQL storage, compatibility rule dry runs, Flink JAR parity and real sample validation verified. |
 | Monitoring | Prometheus 3.13.7, Grafana 13.4.0, prometheus-client 0.22.1 | Images pinned by digest. Tested six scrapes and all 30 dashboard expressions through the authenticated datasource proxy. |
 | Analytics | Trino 476, Iceberg JDBC catalog schema V1, dbt Core 1.9.8, dbt-trino 1.9.3 | Spark 3.5.7 / Iceberg 1.8.1 and Trino read the same Silver and Gold snapshots. The original V0 setting failed Trino view lookup. The upgrade was tested on the existing catalog. |
+| CDC | Debezium 3.5.2.Final with Connect 4.2.0, PostgreSQL 16 and Kafka 4.4.0 | [Snapshot, restart, update, deletion and idempotency](docs/runbooks/cdc.md) verified in a fresh profile. |
 | Browser | React 19.1.1, Vite 6.4.6, TypeScript 5.8.3, Tailwind 4.3.5, MapLibre GL 5.24.1, Playwright 1.55.1 | Type-checked production build and Edge smoke. Locked package graph in frontend/package-lock.json. |
 
 Future connector pins require an isolated integration check. Switching the Java toolchain on Windows is unnecessary for this tested combination.

@@ -1,0 +1,73 @@
+services:
+  cdc-init:
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    profiles: [cdc]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      PGHOST: postgres
+      PGDATABASE: hydraflow
+      PGUSER: hydra_admin
+      PGPASSWORD: ${HYDRA_DB_PASSWORD:-}
+      CDC_PASSWORD: ${HYDRA_CDC_PASSWORD:-}
+      PROJECTION_PASSWORD: ${HYDRA_PROJECTION_PASSWORD:-}
+    volumes: [./infrastructure/cdc/init.sql:/init.sql:ro]
+    entrypoint: ["/bin/sh", "-ec", 'test -n "$$CDC_PASSWORD" && test -n "$$PROJECTION_PASSWORD" || exit 2; exec psql -f /init.sql']
+  connect:
+    image: quay.io/debezium/connect@sha256:b9c2e73a8598dccc84ec46932e580b03b96de3db64bc4f47101ff0893da4d91c
+    profiles: [cdc]
+    mem_limit: 960m
+    cpus: 2
+    restart: on-failure:3
+    stop_grace_period: 40s
+    depends_on:
+      kafka: {condition: service_healthy}
+      cdc-init: {condition: service_completed_successfully}
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: hydraflow-config-connect
+      CONFIG_STORAGE_TOPIC: hydro.connect.configs
+      OFFSET_STORAGE_TOPIC: hydro.connect.offsets
+      STATUS_STORAGE_TOPIC: hydro.connect.status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_OFFSET_STORAGE_PARTITIONS: 3
+      CONNECT_STATUS_STORAGE_PARTITIONS: 3
+      CONNECT_OFFSET_FLUSH_INTERVAL_MS: 3000
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      CONNECT_CONFIG_PROVIDERS_ENV_PARAM_ALLOWLIST_PATTERN: HYDRA_CDC_PASSWORD
+      HYDRA_CDC_PASSWORD: ${HYDRA_CDC_PASSWORD:-}
+      HEAP_OPTS: -Xms192m -Xmx480m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8083/connectors"]
+      interval: 8s
+      timeout: 5s
+      retries: 15
+      start_period: 45s
+  metadata:
+    image: hydraflow-services:0.1.0
+    profiles: [cdc]
+    command: ["python", "/cdc/changes.py"]
+    mem_limit: 150m
+    restart: on-failure:3
+    volumes: [./infrastructure/cdc:/cdc:ro]
+    environment:
+      PROJECTION_PASSWORD: ${HYDRA_PROJECTION_PASSWORD:-}
+    depends_on:
+      connect: {condition: service_healthy}
+  cdc-test:
+    image: hydraflow-services:0.1.0
+    profiles: [acceptance]
+    entrypoint: ["python", "/cdc/test_flow.py"]
+    mem_limit: 140m
+    volumes: [./infrastructure/cdc:/cdc:ro]
+    environment:
+      PROJECT: ${COMPOSE_PROJECT_NAME}
+      PROJECTION_PASSWORD: ${HYDRA_PROJECTION_PASSWORD:-}
+      WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}

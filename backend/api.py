@@ -166,5 +166,27 @@ def indicators():
     return [assess(row,now) for row in rows]
 
 
+@app.get("/api/v1/cdc")
+def cdc_status():
+    from urllib.request import urlopen
+    if not query("SELECT to_regclass('cdc.history') IS NOT NULL AS present")[0]["present"]:
+        return {"state": "unconfigured", "recent": []}
+    slot = query("""SELECT active, wal_status, pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)::bigint retained_bytes
+                    FROM pg_replication_slots WHERE slot_name='hydra_config_v1'""")
+    heartbeat = query("SELECT seen,seen > now()-interval '40 seconds' AS fresh FROM cdc.heartbeat")
+    recent = query("""SELECT topic,op,partition_id,offset_id,source_ms,applied_at,
+                    entity->>'source' AS source FROM cdc.history ORDER BY applied_at DESC LIMIT 20""")
+    try:
+        with urlopen("http://connect:8083/connectors/hydra-config/status", timeout=2) as response:
+            status = json.load(response)
+        healthy = (status["connector"]["state"] == "RUNNING" and len(status["tasks"]) == 1
+                   and status["tasks"][0]["state"] == "RUNNING")
+        state = "operational" if (healthy and slot and slot[0]["active"] and heartbeat and heartbeat[0]["fresh"]) else "degraded"
+    except (OSError, ValueError, KeyError, TypeError):
+        state = "degraded" if slot and slot[0]["active"] else "stopped"
+    return {"state": state, "recent": recent, "slot": slot[0] if slot else None,
+            "last_poll": heartbeat[0]["seen"] if heartbeat else None}
+
+
 if Path("/app/web/index.html").is_file():
     app.mount("/", StaticFiles(directory="/app/web", html=True), name="control-center")

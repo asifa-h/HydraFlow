@@ -75,6 +75,7 @@ Daily archive backfills resume from successful request manifests. NWDP accepts a
 | lakehouse | MinIO, bucket initializer, archiver and PostgreSQL | Kafka, generated local credentials and raw-response spool |
 | batch | Internal Spark job runner | PostgreSQL JDBC catalogue, MinIO and the checked Spark connectors |
 | orchestration | Hourly Airflow scheduler | Batch service and persistent scheduler metadata |
+| cdc | PostgreSQL logical replication and Debezium | Use [the private acceptance test and startup procedure](docs/runbooks/cdc.md). |
 | registry | Apicurio Registry and schema checks | PostgreSQL and the packaged Flink JAR. Run `.\scripts\verify-registry.ps1` or add `-Samples` with populated measurement and alert data. [Contract verification](docs/runbooks/registry.md) |
 | observability | Prometheus, Grafana and read-only collectors | Run `.\scripts\start-monitoring.ps1` after the core demo. See the [monitoring runbook](docs/runbooks/monitoring.md). |
 | analytics | Trino 476 and dbt Core 1.9.8 | A published Spark batch, the shared Iceberg JDBC catalog and MinIO. See the [analytics runbook](docs/runbooks/analytics.md). |
@@ -102,4 +103,4 @@ Open-Meteo and its model providers supply forecast and historical products. The 
 
 Secrets are generated locally in ignored .env. PostgreSQL separates writer and API reader roles. MinIO has a bucket-scoped application principal. Kafka and Flink use local plaintext connections. Keep these services behind loopback and the private Compose network. Deployment to a shared environment requires TLS, broker ACLs, external secret storage, replicated infrastructure and tested backups.
 
-See [known issues](KNOWN_ISSUES.md) and the [full development specification](docs/MASTER_SPEC.md). The [Replay Studio](docs/runbooks/replay.md) has verified pause/resume and live-topic isolation. The [Trino and dbt verification record](docs/runbooks/analytics.md) covers the local lakehouse. The [monitoring dashboards](docs/runbooks/monitoring.md) cover the live pipeline and replay checkpoints. CDC, lineage services and satellite processing remain deferred. No performance or disaster-response certification is claimed.
+See [known issues](KNOWN_ISSUES.md) and the [full development specification](docs/MASTER_SPEC.md). The [Replay Studio](docs/runbooks/replay.md) has verified pause/resume and live-topic isolation. The [Trino and dbt verification record](docs/runbooks/analytics.md) covers the local lakehouse. The [monitoring dashboards](docs/runbooks/monitoring.md) cover the live pipeline and replay checkpoints. Lineage services and satellite processing remain deferred. No performance or disaster-response certification is claimed.

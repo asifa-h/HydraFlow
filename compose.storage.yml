@@ -29,6 +29,7 @@ services:
     profiles: [lakehouse]
     restart: unless-stopped
     mem_limit: 320m
+    command: ["postgres", "-c", "wal_level=${HYDRA_WAL_LEVEL:-replica}", "-c", "max_slot_wal_keep_size=256MB"]
     environment:
       POSTGRES_DB: hydraflow
       POSTGRES_USER: hydra_admin
