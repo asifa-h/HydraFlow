@@ -10,4 +10,4 @@
 | [IMD](https://api.imd.gov.in/public/api_reference.html) | District rainfall, AWS, warnings and river-basin QPF | Documented endpoints. Authorization and reuse terms depend on product. | A public request to /api/v1/staterainfall returned HTTP 401, API key missing. Credentialed integration remains blocked. |
 | [US NWS](https://www.weather.gov/documentation/services-web-api) | US official alerts, forecasts and observations | Identifying User-Agent; retain attribution and upstream expiry | NWS Java runs produced four KNYC weather measurements, 14 Central Park forecast periods and 12 NY alerts. Official alerts have their own schema and topic. |
 | NASA GPM IMERG | Global gridded satellite precipitation | Earthdata access and product version to verify | Optional, deferred. |
-| HydraFlow simulator | Deterministic test scenarios only | Local generated data, always synthetic | Pending verification. |
+| HydraFlow simulator | Deterministic test scenarios only | Local generated data, always synthetic | Java produced 25 initial messages. The separate Python recovery lab reconciled 1,000, 6,000 and 10,000 records on private infrastructure. |

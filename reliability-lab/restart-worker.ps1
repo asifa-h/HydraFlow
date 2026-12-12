@@ -1,4 +1,6 @@
+param([switch]$EnableTest)
 $ErrorActionPreference = 'Stop'
+if (!$EnableTest) { throw 'Specify -EnableTest for a local development interruption' }
 Set-Location (Join-Path $PSScriptRoot '..')
 . "$PSScriptRoot/../scripts/project.ps1"
 

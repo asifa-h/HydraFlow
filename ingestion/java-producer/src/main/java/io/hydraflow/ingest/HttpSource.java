@@ -8,6 +8,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
 
 final class HttpSource {
+    private final Duration timeout;
+    HttpSource() { this(Duration.ofSeconds(30)); }
+    HttpSource(Duration timeout) { this.timeout=timeout; }
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12)).build();
     static boolean retryStatus(int status) { return status==408 || status==429 || status>=500; }
     static long retryMillis(String header, int attempt, Instant now) {
@@ -20,7 +23,7 @@ final class HttpSource {
         }
     }
     byte[] get(URI uri) throws IOException, InterruptedException {
-        HttpRequest request=HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(30)).header("User-Agent","HydraFlowResearch/0.1").GET().build();
+        HttpRequest request=HttpRequest.newBuilder(uri).timeout(timeout).header("User-Agent","HydraFlowResearch/0.1").GET().build();
         for (int n=0;n<4;n++) {
             HttpResponse<byte[]> response;
             try { response=client.send(request,HttpResponse.BodyHandlers.ofByteArray()); }

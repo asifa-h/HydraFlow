@@ -11,3 +11,5 @@
 | Local availability | One broker, one task worker, one PostgreSQL instance and SQLite Airflow metadata. | Verify replicated failure modes and independent backups on a larger deployment. |
 | Source coverage | NWS measurements, forecast periods and alerts were ingested. Expanded USGS product coverage, file ingestion and satellite processing require additional implementation. | Use DATA_SOURCE_CATALOG.md to distinguish per-product verification. |
 | Research indicators | No official station thresholds or validated hazard calibration are supplied. | Surface uncertainty and require documented station-specific references. |
+
+The Windows-mounted lab checkpoint timed out under traffic. The separate named-volume lab passed both loaded runs. Preserve the existing live checkpoint path until a savepoint migration has its own rehearsal. See [recovery evidence](BENCHMARK_RESULTS.md#sustained-load-on-12-december-2026).

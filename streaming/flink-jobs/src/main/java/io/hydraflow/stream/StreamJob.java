@@ -52,7 +52,14 @@ public final class StreamJob {
         var valid=routed.filter(r->Validation.VALID.equals(Wire.read(r).path("topic").asText()))
             .keyBy(r->Wire.read(r).at("/data/event_id").asText()).process(new OncePerRevision()).uid("dedup-v1");
         var late=new OutputTag<String>("late-observations"){};
-        var hourly=valid.filter(r->"observed".equals(Wire.read(r).at("/data/data_origin").asText()))
+        // Only the isolated development cluster opts into synthetic event-time windows.
+        final boolean lab = "isolated-test".equals(System.getenv("HYDRA_LAB_WINDOWS"));
+        var hourly=valid.filter(r -> {
+                var event=Wire.read(r).get("data");
+                return "observed".equals(event.path("data_origin").asText())
+                    || (lab && "synthetic".equals(event.path("data_origin").asText())
+                        && "recovery-lab".equals(event.path("source").asText()));
+            })
             .assignTimestampsAndWatermarks(WatermarkStrategy.<String>forBoundedOutOfOrderness(Duration.ofMinutes(10)).withIdleness(Duration.ofMinutes(2))
                 .withTimestampAssigner((r,t)->Instant.parse(Wire.read(r).at("/data/event_time").asText()).toEpochMilli()))
             .keyBy(r->{var e=Wire.read(r).get("data");return e.path("record_key").asText()+":"+e.path("event_type").asText()+":"+e.at("/metadata/source_record_id").asText();})

@@ -89,7 +89,8 @@ The start scripts use the dedicated hydraflow project by default. Set HYDRA_PROJ
 - Java unit tests cover source parsing, corrected revisions, negative gauge heights, retry decisions and malformed input. Run the Maven test goal from the root.
 - scripts/smoke-test.ps1 checks one served USGS revision against its SHA-256 source response, upstream feature, original Kafka record, archived bytes and Silver/Gold snapshot files.
 - The browser check reads a real event ID from the API, inspects the same record in the UI, opens an observed station marker and verifies the batch table. Its screenshot uses the running application.
-- `reliability-lab/restart-worker.ps1` restarts the local HydraFlow worker. It checks each enabled Flink job for a new restore and a later completed checkpoint. The latest report is in `.runtime/recovery.json` and dated results are in `.runtime/experiments`.
+- The [isolated recovery lab](docs/runbooks/load.md) tested 6,000 and 10,000 synthetic messages with a worker restart. Both runs caught intermediate duplicates and matched all valid IDs in PostgreSQL after Spark. Run `.\reliability-lab\run-load.ps1 -EnableTest` for the smaller baseline.
+- `reliability-lab/restart-worker.ps1 -EnableTest` restarts the local HydraFlow worker. It checks each enabled Flink job for a new restore and a later completed checkpoint. The latest report is in `.runtime/recovery.json` and dated results are in `.runtime/experiments`.
 
 ## Data contracts and learning
 

@@ -195,3 +195,7 @@
 **Consequences.** The code licence does not relicense upstream measurements.
 
 **Operational implications.** Check local access restrictions, official terms and dataset date coverage for each new product.
+
+## ADR-015 · Load isolation
+
+Use separate Compose projects with internal networks, named checkpoint storage and per-run credentials. The test profile reuses the streaming JAR and Spark job. A separate probe archives validated results in batches for reconciliation. This avoids a large number of synthetic objects in the research warehouse. Test the production archiver separately. Keep consumer controls and Docker access out of the application.

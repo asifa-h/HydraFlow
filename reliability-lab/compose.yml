@@ -1,0 +1,58 @@
+# Use only via run-load.ps1. No published ports, remote endpoints or live volumes.
+services:
+  kafka:
+    extends: {file: ../docker-compose.yml, service: kafka}
+    ports: !reset []
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://kafka:9094
+  state-init:
+    profiles: [test]
+    image: flink:1.20.5-scala_2.12-java17
+    user: "0:0"
+    entrypoint: ["chown", "flink:flink", "/hydra-state"]
+    volumes: [lab-state:/hydra-state]
+    network_mode: none
+  jobmanager:
+    depends_on:
+      state-init: {condition: service_completed_successfully}
+    extends: {file: ../compose.streaming.yml, service: jobmanager}
+    ports: !reset []
+    volumes:
+      - lab-state:/hydra-state
+    environment: {HYDRA_LAB_WINDOWS: isolated-test}
+  taskmanager:
+    extends: {file: ../compose.streaming.yml, service: taskmanager}
+    volumes:
+      - lab-state:/hydra-state
+    environment: {HYDRA_LAB_WINDOWS: isolated-test}
+  postgres:
+    extends: {file: ../compose.storage.yml, service: postgres}
+  migrate:
+    extends: {file: ../compose.storage.yml, service: migrate}
+  minio:
+    extends: {file: ../compose.storage.yml, service: minio}
+  store-init:
+    extends: {file: ../compose.storage.yml, service: store-init}
+  batch:
+    extends: {file: ../compose.batch.yml, service: batch}
+  probe:
+    profiles: [test]
+    image: hydraflow-services:0.1.0
+    command: ["sleep","infinity"]
+    mem_limit: 420m
+    environment:
+      AWS_ACCESS_KEY_ID: hydra-store
+      AWS_SECRET_ACCESS_KEY: ${HYDRA_STORE_SECRET:?lab credential required}
+      READER_PASSWORD: ${HYDRA_READER_PASSWORD:?lab credential required}
+      LAB_PROJECT: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - ./:/lab:ro
+      - ../.runtime/experiments/${COMPOSE_PROJECT_NAME}:/results
+volumes:
+  lab-state:
+  kafka-data:
+  minio-data:
+  postgres-data:
+networks:
+  default:
+    internal: true
