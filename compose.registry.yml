@@ -1,0 +1,46 @@
+services:
+  registry-init:
+    profiles: [registry]
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    environment:
+      PGHOST: postgres
+      PGDATABASE: hydraflow
+      PGUSER: hydra_admin
+      PGPASSWORD: ${HYDRA_DB_PASSWORD:-}
+      REGISTRY_PASSWORD: ${HYDRA_REGISTRY_PASSWORD:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: [./infrastructure/registry/init.sql:/registry-init.sql:ro]
+    entrypoint: ["/bin/sh", "-ec", 'test -n "$$REGISTRY_PASSWORD" || { echo "Run scripts/init-local.ps1 first"; exit 1; }; exec psql -f /registry-init.sql']
+  registry:
+    profiles: [registry]
+    image: apicurio/apicurio-registry@sha256:fa2fbfa12a5ab05d76366b91081e50824effb592894487a78c60e454da6533b4
+    mem_limit: 620m
+    cpus: 1.5
+    restart: on-failure
+    depends_on:
+      registry-init: {condition: service_completed_successfully}
+    environment:
+      APICURIO_STORAGE_KIND: sql
+      APICURIO_STORAGE_SQL_KIND: postgresql
+      APICURIO_DATASOURCE_URL: jdbc:postgresql://postgres:5432/hydra_registry
+      APICURIO_DATASOURCE_USERNAME: hydra_registry
+      APICURIO_DATASOURCE_PASSWORD: ${HYDRA_REGISTRY_PASSWORD:-}
+      JAVA_MAX_MEM_RATIO: "55"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/apis/registry/v3/groups"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+  registry-check:
+    profiles: [registry]
+    image: hydraflow-contracts:0.1.0
+    build: {context: ./infrastructure/registry}
+    mem_limit: 120m
+    depends_on:
+      registry: {condition: service_healthy}
+    volumes:
+      - ./schemas/json:/contracts:ro
+      - ./schemas/history.json:/history.json:ro
+      - ./streaming/flink-jobs/target:/flink-build:ro

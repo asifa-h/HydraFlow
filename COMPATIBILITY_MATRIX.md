@@ -11,6 +11,7 @@
 | Catalogue / serving | PostgreSQL 16 alpine image pinned by digest, JDBC driver 42.7.7 | Verified independent catalogue/serving schemas, scoped reader role, transactional materialization and restart. [Iceberg JDBC](https://iceberg.apache.org/docs/latest/jdbc/) |
 | Orchestration | apache/airflow:slim-2.10.5-python3.11 | Hourly DAG completed against the internal Spark runner using the lightweight SequentialExecutor. [Airflow DAGs](https://airflow.apache.org/docs/apache-airflow/2.10.5/core-concepts/dags.html) |
 | Archive / API | Python 3.12.11 container, confluent-kafka 2.11.0, psycopg 3.2.9, FastAPI 0.116.1 | Broker-to-MinIO readback, connection pooling and live API checks. See backend/requirements.txt. |
+| Schema Registry | Apicurio Registry 3.4.0, PostgreSQL, jsonschema 4.25.0 | SQL storage, compatibility rule dry runs, Flink JAR parity and real sample validation verified. |
 | Monitoring | Prometheus 3.13.7, Grafana 13.4.0, prometheus-client 0.22.1 | Images pinned by digest. Tested six scrapes and all 30 dashboard expressions through the authenticated datasource proxy. |
 | Analytics | Trino 476, Iceberg JDBC catalog schema V1, dbt Core 1.9.8, dbt-trino 1.9.3 | Spark 3.5.7 / Iceberg 1.8.1 and Trino read the same Silver and Gold snapshots. The original V0 setting failed Trino view lookup. The upgrade was tested on the existing catalog. |
 | Browser | React 19.1.1, Vite 6.4.6, TypeScript 5.8.3, Tailwind 4.3.5, MapLibre GL 5.24.1, Playwright 1.55.1 | Type-checked production build and Edge smoke. Locked package graph in frontend/package-lock.json. |

@@ -8,6 +8,8 @@ Coordinates and units can fail hard. An unusually high reading can be genuine. A
 
 Read streaming/flink-jobs/src/main/java/io/hydraflow/stream/Validation.java and schemas/json/environment-v1.json. route records the original Kafka coordinates on validation failure. A stale observation is flagged. Provisional source qualifiers remain attached.
 
+Run `.\scripts\verify-registry.ps1 -Samples` on a populated checkout. Compare relaxing a required property with changing an ID from a string to an integer. Which existing messages does the new reader reject? Review [the compatibility checks](../runbooks/registry.md).
+
 ## Run an experiment
 
 ```powershell
