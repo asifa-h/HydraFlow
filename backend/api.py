@@ -4,7 +4,9 @@ import logging
 import os
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
+from backend.indicators import assess
+from backend.replay_api import router as replay_router
 from pathlib import Path
 from typing import Literal
 
@@ -27,6 +29,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="HydraFlow research monitoring API", version="0.1.0", lifespan=lifespan)
+app.include_router(replay_router)
 Origin = Literal["observed", "forecast", "reanalysis", "synthetic"]
 
 
@@ -105,14 +108,62 @@ def observations(source: str | None = Query(None, max_length=100), origin: Origi
     return {"items": rows[:limit], "next_offset": offset+limit if len(rows)>limit else None}
 
 
+@app.get("/api/v1/replay")
+def replay_sessions():
+    return query("SELECT * FROM replay.session ORDER BY created DESC LIMIT 100")
+
+
+@app.get("/api/v1/replay/status")
+def replay_status():
+    return query("""SELECT EXISTS(SELECT 1 FROM replay.heartbeat WHERE worker='kafka'
+        AND seen>now()-interval '20 seconds') AS online""")[0]
+
+
+@app.get("/api/v1/replay/series")
+def replay_series():
+    return query("""SELECT source,site,kind,min(event_time) AS first,max(event_time) AS last,count(*) AS count
+        FROM serving.observation WHERE origin IN ('reanalysis','observed')
+        GROUP BY source,site,kind ORDER BY source,site,kind LIMIT 1000""")
+
+
 @app.get("/api/v1/batches")
 def batches():
     return query("SELECT id,finished,observations,silver_snapshot::text,gold_snapshot::text FROM serving.batch_run ORDER BY finished DESC LIMIT 50")
 
 
+@app.get("/api/v1/quarantine")
+def quarantine(limit: int = Query(50, ge=1, le=250)):
+    return query("""SELECT topic,partition_id,offset_id,source,stored_at,payload FROM serving.kafka_document
+        WHERE topic='hydro.dead-letter' ORDER BY stored_at DESC,partition_id,offset_id DESC LIMIT %s""", (limit,))
+
+
+@app.get("/api/v1/official-alerts")
+def alerts(active_only: bool = True, limit: int = Query(50, ge=1, le=250)):
+    return query("""WITH versions AS (
+        SELECT DISTINCT ON(record_key) record_key,payload,stored_at FROM serving.kafka_document
+        WHERE topic='hydro.official-alerts.raw' ORDER BY record_key,stored_at DESC,offset_id DESC)
+        SELECT payload,stored_at FROM versions WHERE (NOT %s OR (payload->>'expires')::timestamptz>now())
+        ORDER BY stored_at DESC LIMIT %s""", (active_only, limit))
+
+
 @app.get("/api/v1/indicators")
 def indicators():
-    return {"status": "UNKNOWN", "reason": "Station-specific thresholds and independently validated baselines are unavailable."}
+    rows = query("""WITH latest AS (
+        SELECT DISTINCT ON(source,site,kind,unit,series_id)
+          source,site,kind,unit,value,event_time,series_id,observed_datum
+        FROM (
+          SELECT source,site,kind,unit,value,event_time,received,event_id,
+            COALESCE(payload #>> '{metadata,resource_id}',payload #>> '{metadata,source_record_id}') AS series_id,
+            payload #>> '{measurement,reference_datum}' AS observed_datum,
+            CASE WHEN source='usgs-continuous' THEN revision::timestamptz ELSE received END AS revision_time
+          FROM serving.observation WHERE origin='observed' AND kind IN ('river_water_level','river_discharge')
+        ) AS samples
+        ORDER BY source,site,kind,unit,series_id,event_time DESC,revision_time DESC,received DESC,event_id DESC)
+        SELECT l.*,t.source_reference,t.datum,t.max_age_seconds,t.watch,t.elevated,t.high FROM latest l
+        LEFT JOIN serving.station_threshold t USING (source,site,series_id,kind,unit)
+        ORDER BY l.source,l.site,l.kind LIMIT 500""")
+    now = datetime.now(timezone.utc)
+    return [assess(row,now) for row in rows]
 
 
 if Path("/app/web/index.html").is_file():

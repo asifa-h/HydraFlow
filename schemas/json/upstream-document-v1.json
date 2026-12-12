@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Upstream agency document",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "source",
+    "record_key",
+    "source_record_id",
+    "ingestion_time",
+    "metadata",
+    "feature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event_type": {
+      "enum": [
+        "official_alert",
+        "station_metadata"
+      ]
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "feature": {
+      "type": "object"
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "raw_object_uri",
+        "trace_id",
+        "is_synthetic"
+      ]
+    }
+  }
+}

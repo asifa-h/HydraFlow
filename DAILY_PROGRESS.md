@@ -10,3 +10,17 @@
 6. A headless Edge test exercised the actual overview, event inspector, map and snapshot table. The provenance check matched one API record to exact source bytes, an upstream USGS feature, a broker position and snapshot files.
 7. Stopped the full project after Flink generated a savepoint. Resumed it and passed the source provenance smoke using preserved volumes.
 8. Verified NWDP DataStore fields and licence metadata for two Tamil Nadu products. Java published eight CWC rainfall records and eight water levels. Spark materialized them and PostgreSQL returned 327 total revisions, including 307 real revisions. IMD returned HTTP 401 without an API key. The NWS returned a sample station observation and an official alert.
+
+## 9 December 2026
+
+1. Restored live and replay Flink jobs from distinct retained checkpoints after Docker startup. Added per-job recovery pointers and checked their paths against completed on-disk checkpoints.
+2. Spark and Trino now share Iceberg JDBC catalog schema V1. Against the initial 345 revisions, four dbt models and nine tests passed. The unchanged incremental branch passed all ten nodes, model docs generated, and all nine SQL examples ran.
+3. Recovered from a full C: drive and retried USGS. Java acknowledged two real revisions. The new batch published 347 revisions. Trino reconciled 327 real logical samples in Gold. dbt merged two new rows, then zero on repeat. Source provenance and headless Edge passed on the new gauge record.
+4. Recorded the host capacity incident and individual check outcomes in [the analytics runbook](docs/runbooks/analytics.md). Removed only generated npm/Maven build output in the stopped rehearsal and the redundant cached Maven installer ZIP. The main Maven installation and raw project data were retained.
+5. The isolated retry of `scripts/verify-analytics.ps1` completed on the 347-revision batch with 13 of 13 build nodes, 10 of 10 repeat nodes, a passing freshness check, and all nine analytical queries. Stopped Trino after verification.
+
+## 12 December 2026
+
+1. Recovered through `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\resume.ps1`. The JobManager reported live checkpoint 2390 restored and 2402 completed, with one checkpoint failure. Replay restored 2166 and completed 2175.
+2. `scripts/smoke-test.ps1 -Browser` matched USGS feature `de4c1c7e-0c61-4698-bd30-c8716bbdfa49`, raw partition 2 offset 15, Silver snapshot `4784166869804347570` and Gold snapshot `6579092905299886218`. Edge passed. The API returned 347 revisions across nine datasets, including 20 synthetic revisions.
+3. The replay integration check passed session `df0a0068-5fe7-4c4b-bcd4-e238ed75607a` with two records from 2015-12-01 00:00 and 01:00 UTC and unchanged live offsets. Six Python unit tests and Ruff checks E9, F63, F7 and F82 passed in a disposable service container.

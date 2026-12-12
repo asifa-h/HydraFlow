@@ -6,10 +6,14 @@ import java.time.*;
 import java.util.*;
 
 final class Validation {
+    private static final com.networknt.schema.JsonSchema CONTRACT =
+        com.networknt.schema.JsonSchemaFactory.getInstance(com.networknt.schema.SpecVersion.VersionFlag.V202012)
+            .getSchema(Objects.requireNonNull(Validation.class.getResourceAsStream("/environment-v1.json")));
     static final String VALID="hydro.environment.validated", DLQ="hydro.dead-letter";
     private static final Map<String,String> UNITS=Map.ofEntries(Map.entry("temperature_2m","°C"),Map.entry("precipitation","mm"),
         Map.entry("rain","mm"),Map.entry("relative_humidity_2m","%"),Map.entry("surface_pressure","hPa"),Map.entry("wind_speed_10m","km/h"),
-        Map.entry("river_discharge","m³/s"),Map.entry("reservoir_discharge","m³/s"),Map.entry("river_water_level","m"));
+        Map.entry("river_discharge","m³/s"),Map.entry("reservoir_discharge","m³/s"),Map.entry("river_water_level","m"),
+        Map.entry("air_temperature","°C"),Map.entry("barometric_pressure","hPa"),Map.entry("wind_speed","km/h"),Map.entry("relative_humidity","%"));
     static String text(JsonNode e,String field) {
         JsonNode n=e.at(field); if (!n.isTextual() || n.asText().isBlank()) throw new IllegalArgumentException("Missing "+field);
         return n.asText();
@@ -25,6 +29,8 @@ final class Validation {
             e=Wire.read(row.path("raw").asText());
             if(e==null) throw new IllegalArgumentException("Null payload");
             code="CONTRACT";
+            var violations=CONTRACT.validate(e);
+            if (!violations.isEmpty()) throw new IllegalArgumentException(violations.iterator().next().getMessage());
             if (!"1.0.0".equals(text(e,"/schema_version"))) throw new IllegalArgumentException("Unsupported schema version");
             if (!text(e,"/event_id").matches("[a-f0-9]{64}")) throw new IllegalArgumentException("Invalid event ID");
             if (!key.equals(text(e,"/source")+":"+text(e,"/sensor_id")) || !key.equals(text(e,"/record_key"))) throw new IllegalArgumentException("Record key mismatch");
@@ -40,7 +46,7 @@ final class Validation {
             if (!unit.equals(UNITS.get(type))) throw new IllegalArgumentException("Unsupported measurement or unit");
             double value=number(e,"/measurement/value");
             if ((Set.of("rain","precipitation","wind_speed_10m").contains(type) && value<0) ||
-                (type.equals("relative_humidity_2m") && (value<0 || value>100))) throw new IllegalArgumentException("Measurement outside physical range");
+                (Set.of("relative_humidity_2m","relative_humidity").contains(type) && (value<0 || value>100))) throw new IllegalArgumentException("Measurement outside physical range");
             ObjectNode quality=e.withObject("/quality"); quality.put("status","validated");
             if ("observed".equals(origin) && time.isBefore(received.minus(Duration.ofHours(6)))) quality.withArray("flags").add("stale_at_ingestion");
             e.withObject("/metadata").set("kafka",kafka);

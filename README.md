@@ -26,9 +26,9 @@ flowchart LR
   B --> U["React control center"]
 ```
 
-The Java producer ingests six real products from three providers. Verified samples include Chennai hourly forecasts, Chennai reanalysis for 1 December 2015, modelled daily river discharge near Tiruchirappalli, USGS gauge height and discharge, CWC Tamil Nadu rainfall and Cauvery river levels. Station metadata comes from the provider. The eight manually configured city coordinates are sampling locations.
+The Java producer ingests eight measurement products from four providers and a separate stream of official NWS alerts. Verified samples include Chennai hourly forecasts, Chennai reanalysis for 1 December 2015, modelled daily river discharge near Tiruchirappalli, USGS gauge height and discharge, CWC Tamil Nadu rainfall and Cauvery river levels. Station metadata comes from the provider. The eight manually configured city coordinates are sampling locations.
 
-On 6 December 2026, PostgreSQL held **307 real revisions and 20 synthetic revisions** after the bounded demonstration. Five simulator messages were quarantined in the initial run. The Airflow scheduler completed its hourly materialization. A worker-restart experiment restored checkpoint 13 and completed checkpoint 14 in 31.7 seconds. These are measurements for one laptop run. [Evidence and limitations](IMPLEMENTATION_STATUS.md) · [Benchmark record](BENCHMARK_RESULTS.md)
+On 6 December 2026, PostgreSQL held **325 real measurement revisions and 20 synthetic revisions** after the bounded demonstration. Twelve upstream NWS alerts were stored separately. Five simulator messages were quarantined in the initial run. The Airflow scheduler completed its hourly materialization. A worker-restart experiment restored checkpoint 13 and completed checkpoint 14 in 31.7 seconds. These are measurements for one laptop run. [Evidence and limitations](IMPLEMENTATION_STATUS.md) · [Benchmark record](BENCHMARK_RESULTS.md)
 
 ## Run on Windows
 
@@ -71,12 +71,15 @@ Daily archive backfills resume from successful request manifests. NWDP accepts a
 | lakehouse | MinIO, bucket initializer, archiver and PostgreSQL | Kafka, generated local credentials and raw-response spool |
 | batch | Internal Spark job runner | PostgreSQL JDBC catalogue, MinIO and the checked Spark connectors |
 | orchestration | Hourly Airflow scheduler | Batch service and persistent scheduler metadata |
+| analytics | Trino 476 and dbt Core 1.9.8 | A published Spark batch, the shared Iceberg JDBC catalog and MinIO. See the [analytics runbook](docs/runbooks/analytics.md). |
+| replay | Replay worker, authenticated operator controls and isolated Flink job | PostgreSQL, an available Flink slot and the historical series selected for the session |
 | frontend | FastAPI and built React application on one origin | PostgreSQL, read-only role and frontend/dist |
 
 The start scripts use the dedicated hydraflow project by default. Set HYDRA_PROJECT to a hydraflow-prefixed project name to rehearse a fresh installation in a second checkout with its own .env. Restart and stop are project-scoped. Host ports can be set with HYDRA_KAFKA_PORT, HYDRA_FLINK_PORT and HYDRA_API_PORT. See the [operations runbook](docs/runbooks/local.md) and [compatibility matrix](COMPATIBILITY_MATRIX.md).
 
 ## Verification
 
+- Run `.\scripts\verify-analytics.ps1` after a completed Spark batch to compare both snapshot IDs, build and test the dbt models, check real-source freshness and run the analytical queries.
 - Java unit tests cover source parsing, corrected revisions, negative gauge heights, retry decisions and malformed input. Run the Maven test goal from the root.
 - scripts/smoke-test.ps1 checks one served USGS revision against its SHA-256 source response, upstream feature, original Kafka record, archived bytes and Silver/Gold snapshot files.
 - The browser check reads a real event ID from the API, inspects the same record in the UI, opens an observed station marker and verifies the batch table. Its screenshot uses the running application.
@@ -92,4 +95,4 @@ Open-Meteo and its model providers supply forecast and historical products. The 
 
 Secrets are generated locally in ignored .env. PostgreSQL separates writer and API reader roles. MinIO has a bucket-scoped application principal. Kafka and Flink use local plaintext connections. Keep these services behind loopback and the private Compose network. Deployment to a shared environment requires TLS, broker ACLs, external secret storage, replicated infrastructure and tested backups.
 
-See [known issues](KNOWN_ISSUES.md) and the [full development specification](docs/MASTER_SPEC.md). Historical replay, Trino/dbt, schema registry, observability, CDC and satellite processing have separate acceptance gates. No performance or disaster-response certification is claimed.
+See [known issues](KNOWN_ISSUES.md) and the [full development specification](docs/MASTER_SPEC.md). The [Replay Studio](docs/runbooks/replay.md) has verified pause/resume and live-topic isolation. The [Trino and dbt verification record](docs/runbooks/analytics.md) covers the local lakehouse. Schema Registry, Prometheus/Grafana, CDC and satellite processing remain deferred. No performance or disaster-response certification is claimed.

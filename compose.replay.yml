@@ -1,0 +1,13 @@
+services:
+  replay:
+    image: hydraflow-services:0.1.0
+    build: {context: ., dockerfile: backend/Dockerfile}
+    profiles: [replay]
+    command: ["python","-m","backend.replay"]
+    restart: on-failure
+    mem_limit: 120m
+    environment:
+      REPLAY_PASSWORD: ${HYDRA_REPLAY_PASSWORD:-}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}

@@ -26,6 +26,8 @@ final class Events {
     }
     static String topic(ObjectNode event) {
         return switch(event.path("event_type").asText()) {
+            case "official_alert" -> "hydro.official-alerts.raw";
+            case "station_metadata" -> "hydro.station-metadata";
             case "rain", "precipitation" -> "hydro.rainfall.raw";
             case "river_water_level" -> "hydro.water-level.raw";
             case "river_discharge" -> "hydro.river-discharge.raw";

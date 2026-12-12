@@ -2,9 +2,11 @@ import {lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {api,date,label} from './types'
 import type {Overview,Source,Reading,EventPage,Station,Batch} from './types'
+import Documents from './Documents'
+import Replay from './Replay'
 import './style.css'
 const StationMap=lazy(()=>import('./StationMap'))
-const tabs=['Overview','Monitoring map','Event explorer','Sources','Batch history'] as const
+const tabs=['Overview','Monitoring map','Event explorer','Sources','Quarantine','Official alerts','Replay studio','Batch history'] as const
 type Tab=typeof tabs[number]
 
 function useData<T>(path:string, refresh:number) {
@@ -20,7 +22,7 @@ function useData<T>(path:string, refresh:number) {
 function State({err}:{err?:string}){return <p role="status">{err??'Loading records…'}</p>}
 function Badge({value}:{value:string}){return <span className={'badge '+value}>{value}</span>}
 function History({refresh}:{refresh:number}) {
-  const {data,error}=useData<EventPage>('observations?source=open-meteo-history&kind=precipitation&limit=24',refresh)
+  const {data,error}=useData<EventPage>('observations?source=open-meteo-history&site=chennai&kind=precipitation&limit=24',refresh)
   if(!data)return <State err={error}/>
   const rows=[...data.items].reverse()
   if(rows.length===0)return <p>No historical precipitation has been loaded.</p>
@@ -54,6 +56,8 @@ function App() {
     {tab==='Sources'&&<section>{sources.data?<Sources rows={sources.data}/>:<State err={sources.error}/>}</section>}
     {tab==='Event explorer'&&<Events refresh={refresh}/>}
     {tab==='Monitoring map'&&<section><div className="tools"><label>Origin <select value={geo} onChange={e=>setGeo(e.target.value)}>{['forecast','observed','reanalysis','synthetic'].map(o=><option key={o}>{o}</option>)}</select></label></div>{sites.data?<><Suspense fallback={<State/>}><StationMap stations={sites.data.filter(s=>s.origin===geo)}/></Suspense><div className="site-list">{sites.data.filter(s=>s.origin===geo).map(s=><p key={s.source+s.site}><b>{s.site}</b> · {label(s.location_kind)} · {s.latitude.toFixed(3)}, {s.longitude.toFixed(3)} · {s.source}</p>)}</div></>:<State err={sites.error}/>}</section>}
+    {(tab==='Quarantine'||tab==='Official alerts')&&<Documents alerts={tab==='Official alerts'} refresh={refresh}/>}
+    {tab==='Replay studio'&&<Replay/>}
     {tab==='Batch history'&&<section>{runs.data?<div className="scroll"><table><thead><tr>{['Committed (UTC)','Rows','Silver snapshot','Gold snapshot'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{runs.data.map(r=><tr key={r.id}><td>{date(r.finished)}</td><td>{r.observations}</td><td>{r.silver_snapshot}</td><td>{r.gold_snapshot}</td></tr>)}</tbody></table></div>:<State err={runs.error}/>}</section>}
     </main><footer>Environmental research and decision support only. HydraFlow has no official emergency warning authority.</footer></>
 }

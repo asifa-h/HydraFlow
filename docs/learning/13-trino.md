@@ -1,27 +1,18 @@
 # Trino
 
-Trino executes distributed SQL across connector-backed catalogues. It is a planned independent reader of the Iceberg tables.
-
-The coordinator plans work; workers scan files. A compatible catalogue, object endpoint and file URI scheme are prerequisites for reading the same snapshots as Spark.
-
-## Follow the implementation
-
-Read COMPATIBILITY_MATRIX.md and batch/materialize.py. The JDBC catalogue location and s3a warehouse in session define the interoperability test. The serving API currently uses PostgreSQL.
+Trino reads the Parquet-backed Iceberg warehouse through the same PostgreSQL JDBC catalog as Spark. The internal `hydro` connector uses catalog schema V1 and MinIO's S3 endpoint. The separate `servingdb` connector reads station threshold metadata with the PostgreSQL reader role. The API continues to serve the published PostgreSQL facts.
 
 ## Run an experiment
 
+Run `.\scripts\verify-analytics.ps1` after a successful batch. Find the Silver and Gold snapshot IDs in its output and compare them with the newest `serving.batch_run` receipt. The verifier uses `FOR VERSION AS OF` to pin both reads to the snapshots Spark published.
+
 ```powershell
-docker compose --profile '*' exec postgres psql -U hydra_admin -d hydraflow -c 'SELECT table_name,metadata_location FROM catalog.iceberg_tables'
+$sql = Get-Content -Raw analytics/sql/historical-comparison.sql
+docker compose --profile '*' exec -T trino trino --output-format TSV_HEADER --execute $sql
 ```
 
-Compare catalogue metadata URIs with the table identifiers in Spark.
+Inspect a station time series and identify gaps between successive samples. Open the regional rainfall query to see how many stations actually contributed to each district-day statistic. [Analytics runbook](../runbooks/analytics.md)
 
-## Debugging and recovery
+## Debugging and assessment
 
-A successfully opened SQL connection establishes no evidence that the connector can access the warehouse.
-
-## Interview, exercise and assessment
-
-Why can two engines disagree? They can use different catalogues, snapshots or credential scopes. Design a compatibility test that compares counts and snapshot IDs across two engines. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
-
-[Official reference](https://trino.io/docs/current/connector/iceberg.html)
+Check the JDBC catalog name, schema version, warehouse URI and object-store credentials when a query fails. Why could counts agree across two catalogs? Equal counts can occur with different records. Pin snapshots by ID, count distinct real logical measurements, and trace a known revision to its source bytes. [Iceberg connector reference](https://trino.io/docs/current/connector/iceberg.html)

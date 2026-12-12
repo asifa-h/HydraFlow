@@ -1,27 +1,20 @@
 # dbt analytics engineering
 
-dbt turns SQL model definitions and their dependencies into a repeatable build. This is a planned analytics layer.
+Spark publishes immutable revisions to Silver. dbt reads those revisions and builds a quality mart with one row per source and origin. Follow the four models under `analytics/dbt/models`.
 
-Sources describe existing facts, staging models normalize names, and marts encode analytical definitions. Keep ownership of Silver revision identity in Spark.
-
-## Follow the implementation
-
-Read docs/architecture/flows.md and batch/materialize.py. The existing Gold SQL is the comparison baseline. A future dbt model must identify its grain and unique key and test source relationships.
+| Model | Grain and purpose |
+|---|---|
+| `stg_revision_quality` | One row per event ID. The incremental merge adds previously unseen revisions and retains quality flags. |
+| `int_source_day` | One row per source, origin and UTC valid date. Counts revisions, logical measurements and flagged rows. |
+| `mart_source_quality` | One row per source and origin. The reconciliation test compares both totals against Silver. |
+| `int_latest_measurement` | One row per logical measurement. The view uses Spark Gold's ordering to resolve corrections. |
 
 ## Run an experiment
 
-```powershell
-Get-Content batch/materialize.py | Select-String 'hydro.gold.daily' -Context 0,10
-```
+After a successful Spark batch, run `.\scripts\verify-analytics.ps1`. Inspect the row count from the first merge and the repeated build. A newly accepted revision increases the first count. Unchanged input produces a zero-row merge. The generated model graph is in `analytics/dbt/target/manifest.json`. [Analytics runbook](../runbooks/analytics.md)
 
-Sketch a freshness test for observations that ignores forecast-valid time.
+## Debugging and assessment
 
-## Debugging and recovery
+A failed uniqueness test can skip dependent models. Inspect the failed test and its compiled SQL before trusting the mart. Compare the real-source freshness result with `analytics/sql/source-freshness.sql`. Which timestamp measures retrieval freshness? Compare the most recent ingestion time with the current time. For observations, examine the latest valid time separately. Forecasts and historical reanalysis have different valid-time semantics.
 
-A failed uniqueness test should prevent dependent marts from being published. The current Spark publication is independent of dbt.
-
-## Interview, exercise and assessment
-
-Which timestamp should measure retrieval freshness? The ingestion timestamp, supplemented by event-time freshness for observations. Write a staging SELECT and an accepted-values test for the four origins. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
-
-[Official reference](https://docs.getdbt.com/docs/build/models)
+[Official model documentation](https://docs.getdbt.com/docs/build/models)

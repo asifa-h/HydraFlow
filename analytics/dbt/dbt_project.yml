@@ -1,0 +1,8 @@
+name: hydraflow
+version: 0.1.0
+config-version: 2
+profile: hydraflow
+model-paths: [models]
+models:
+  hydraflow:
+    +materialized: table

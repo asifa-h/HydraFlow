@@ -3,13 +3,14 @@
   <parent><groupId>io.hydraflow</groupId><artifactId>hydraflow</artifactId><version>0.1.0</version><relativePath>../../pom.xml</relativePath></parent>
   <artifactId>flink-jobs</artifactId>
   <dependencies>
+    <dependency><groupId>com.networknt</groupId><artifactId>json-schema-validator</artifactId><version>1.5.6</version></dependency>
     <dependency><groupId>org.apache.flink</groupId><artifactId>flink-streaming-java</artifactId><version>1.20.5</version><scope>provided</scope></dependency>
     <dependency><groupId>org.apache.flink</groupId><artifactId>flink-connector-base</artifactId><version>1.20.5</version></dependency>
     <dependency><groupId>org.apache.flink</groupId><artifactId>flink-connector-kafka</artifactId><version>3.4.0-1.20</version></dependency>
     <dependency><groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>2.19.4</version></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.12.2</version><scope>test</scope></dependency>
   </dependencies>
-  <build><finalName>hydraflow-stream</finalName><plugins><plugin><artifactId>maven-shade-plugin</artifactId>
+  <build><resources><resource><directory>../../schemas/json</directory><includes><include>environment-v1.json</include></includes></resource></resources><finalName>hydraflow-stream</finalName><plugins><plugin><artifactId>maven-shade-plugin</artifactId>
     <executions><execution><phase>package</phase><goals><goal>shade</goal></goals><configuration>
       <createDependencyReducedPom>false</createDependencyReducedPom>
       <filters><filter><artifact>*:*</artifact><excludes><exclude>META-INF/*.SF</exclude><exclude>META-INF/*.RSA</exclude><exclude>META-INF/*.DSA</exclude></excludes></filter></filters>

@@ -19,6 +19,12 @@ public final class Main {
             return;
         }
         String site=args.length>1 ? args[1] : "chennai";
+        if (args[0].startsWith("nws-")) {
+            var grids=Json.MAPPER.readTree(Path.of("config/nws-grids.json").toFile());
+            var source=new Nws(args[0],site,grids.get(site));
+            new Ingestion(new RunStore(Path.of(System.getenv().getOrDefault("HYDRA_DATA_DIR",".runtime")))).run(source);
+            return;
+        }
         SourceAdapter source=args[0].equals("usgs") ? new Usgs(site) : new OpenMeteo(args[0],site,
             Json.MAPPER.readTree(Path.of("config/locations.json").toFile()).get(site),args.length>2 ? LocalDate.parse(args[2]) : null);
         new Ingestion(new RunStore(Path.of(System.getenv().getOrDefault("HYDRA_DATA_DIR",".runtime")))).run(source);

@@ -1,4 +1,16 @@
 services:
+  documents:
+    image: hydraflow-services:0.1.0
+    build: {context: ., dockerfile: backend/Dockerfile}
+    profiles: [frontend]
+    command: ["python","-m","backend.project_documents"]
+    restart: on-failure
+    mem_limit: 130m
+    environment:
+      WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      kafka: {condition: service_healthy}
   api:
     image: hydraflow-services:0.1.0
     build: {context: ., dockerfile: backend/Dockerfile}
@@ -9,9 +21,11 @@ services:
     ports: ["127.0.0.1:${HYDRA_API_PORT:-18000}:8000"]
     environment:
       READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
+      REPLAY_PASSWORD: ${HYDRA_REPLAY_PASSWORD:-}
+      OPERATOR_TOKEN: ${HYDRA_OPERATOR_TOKEN:-}
     volumes: [./frontend/dist:/app/web:ro]
     depends_on:
-      postgres: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready')"]
       interval: 15s

@@ -1,0 +1,8 @@
+{
+  "central-park-sample": {
+    "latitude": 40.78,
+    "longitude": -73.97,
+    "grid": "OKX/34,45",
+    "point_lookup": "https://api.weather.gov/points/40.78,-73.97"
+  }
+}

@@ -23,7 +23,7 @@ try {
 & .\scripts\ingest.ps1 nwdp-level -PageSize 8 -Offset $CwcOffset
 & .\scripts\ingest.ps1 nwdp-rain -PageSize 8 -Offset $CwcOffset
 & .\scripts\ingest.ps1 simulate -Count 25 -Seed 17 -Sensors 4 -FaultRate 0.4
-docker compose --profile '*' up -d --build archiver postgres api batch
+docker compose --profile '*' up -d --build archiver postgres api documents batch
 if ($LASTEXITCODE) { throw 'Lakehouse or serving startup failed' }
 & .\scripts\wait-archive.ps1
 & .\scripts\run-batch.ps1

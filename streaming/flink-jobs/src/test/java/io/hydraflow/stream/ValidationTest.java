@@ -14,10 +14,12 @@ class ValidationTest {
         var e=Wire.object().put("source","simulator").put("schema_version","1.0.0").put("event_id","a".repeat(64))
             .put("record_key","simulator:test").put("sensor_id","test").put("data_origin","synthetic")
             .put("event_type","river_water_level").put("event_time","2020-01-01T00:00:00Z").put("ingestion_time","2020-01-01T00:01:00Z");
-        e.putObject("measurement").put("value",-0.24).put("unit","m");
-        e.putObject("location").put("latitude",12).put("longitude",80);
-        e.putObject("metadata").put("trace_id","test").put("logical_id","id").put("revision","1").put("is_synthetic",true);
-        e.putObject("quality").putArray("flags");
+        e.put("source_type","simulator").putNull("forecast_issue_time").putNull("forecast_valid_time");
+        e.putObject("measurement").put("value",-0.24).put("unit","m").put("original_value",-0.24)
+            .put("original_unit","m").putNull("reference_datum");
+        e.putObject("location").put("latitude",12).put("longitude",80).put("kind","synthetic_sensor");
+        e.putObject("metadata").put("trace_id","test").put("logical_id","id").put("revision","1").put("is_synthetic",true).putNull("raw_object_uri").put("source_record_id","fixture");
+        e.putObject("quality").put("status","unvalidated").putArray("flags");
         return e;
     }
     @Test void preservesOffsetsWhenMalformed() {

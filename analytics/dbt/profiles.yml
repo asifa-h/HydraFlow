@@ -1,0 +1,13 @@
+hydraflow:
+  target: local
+  outputs:
+    local:
+      type: trino
+      method: none
+      user: hydraflow_dbt
+      database: hydro
+      schema: marts
+      threads: 1
+      host: trino
+      port: 8080
+      http_scheme: http

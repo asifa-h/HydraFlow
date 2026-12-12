@@ -21,6 +21,7 @@ def session():
         "spark.sql.catalog.hydro.catalog-impl": "org.apache.iceberg.jdbc.JdbcCatalog",
         "spark.sql.catalog.hydro.uri": DB,
         "spark.sql.catalog.hydro.jdbc.user": "hydra_writer",
+        "spark.sql.catalog.hydro.jdbc.schema-version": "V1",
         "spark.sql.catalog.hydro.jdbc.password": PASSWORD,
         "spark.sql.catalog.hydro.warehouse": "s3a://hydraflow/warehouse",
         "spark.hadoop.fs.s3a.endpoint": "http://minio:9000",

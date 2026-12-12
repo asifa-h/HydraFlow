@@ -9,6 +9,8 @@ Run commands from the repository root in PowerShell. A first build needs Java 17
 3. Start the broker with .\scripts\start.ps1. Use .\scripts\start-stream.ps1 for Flink and .\scripts\ingest.ps1 for one public source.
 4. Run .\scripts\stop.ps1 for an orderly stop. It requests a Flink savepoint before stopping HydraFlow containers. Run .\scripts\resume.ps1 to reuse the same broker, object store, database, Airflow metadata and saved stream state.
 
+The live and replay startup scripts record each active job ID and its starting restore URI. After an unclean JobManager shutdown they inspect only that job's checkpoint directory, select the highest numbered checkpoint containing `_metadata`, and fall back to its starting restore URI if needed. A clean stop replaces that record with the new savepoint URI. Older plain-text savepoint files remain readable. Use `-Restore` with the corresponding start script when recovering a job from before job-ID tracking was installed.
+
 ## Diagnose one boundary at a time
 
 | Symptom | Check | Recovery |

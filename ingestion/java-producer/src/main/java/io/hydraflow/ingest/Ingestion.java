@@ -30,7 +30,9 @@ final class Ingestion {
     private void execute(SourceAdapter adapter,Path cursor) throws Exception {
         String trace=UUID.randomUUID().toString();
         ObjectNode run=Json.object().put("trace_id",trace).put("source",adapter.id()).put("started",Instant.now().toString());
+        run.put("status","running");
         ArrayNode pages=run.putArray("pages");
+        store.manifest(run);
         try (Publisher publisher=new Publisher()) {
             try {
                 URI url=adapter.request();
@@ -41,6 +43,8 @@ final class Ingestion {
                     Instant received=Instant.now();
                     String raw=store.archive(adapter.id(),bytes,received);
                     pages.addObject().put("request",url.toString()).put("received",received.toString()).put("raw_object_uri",raw).put("sha256",Json.digest(bytes));
+                    // Write the upstream request receipt before any consumer can observe this page.
+                    store.manifest(run);
                     JsonNode payload=Json.MAPPER.readTree(bytes);
                     for (ObjectNode event:adapter.parse(payload,new SourceAdapter.Context(trace,received,raw))) publisher.send(event);
                     url=adapter.next(payload);

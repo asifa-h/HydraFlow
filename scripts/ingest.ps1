@@ -1,5 +1,5 @@
 param(
-    [Parameter(Mandatory)][ValidateSet('weather','history','flood','usgs','nwdp-level','nwdp-rain','simulate')][string]$Source,
+    [Parameter(Mandatory)][ValidateSet('weather','history','flood','usgs','nwdp-level','nwdp-rain','nws-observation','nws-forecast','nws-alerts','simulate')][string]$Source,
     [string]$Location = 'chennai', [string]$Day, [int]$Count = 100, [int]$Seed = 42,
     [int]$Offset = 0, [int]$PageSize = 24, [int]$Sensors = 8, [int]$Rate = 100, [double]$FaultRate = 0.1
 )

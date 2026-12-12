@@ -1,0 +1,37 @@
+services:
+  trino:
+    image: trinodb/trino:476
+    profiles: [analytics]
+    mem_limit: 1500m
+    cpus: 2
+    restart: "no"
+    environment:
+      WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
+      STORE_SECRET: ${HYDRA_STORE_SECRET:-}
+      READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+      store-init: {condition: service_completed_successfully}
+    volumes:
+      - ./infrastructure/trino/catalog:/etc/trino/catalog:ro
+      - ./infrastructure/trino/config.properties:/etc/trino/config.properties:ro
+    healthcheck:
+      test: ["CMD-SHELL","curl -fsS http://localhost:8080/v1/info | grep -q '\"starting\":false'"]
+      timeout: 8s
+      interval: 20s
+      retries: 8
+      start_period: 40s
+  dbt:
+    profiles: [analytics]
+    build: {context: ./analytics/dbt}
+    image: hydraflow-dbt:1.9.3
+    mem_limit: 400m
+    depends_on:
+      trino: {condition: service_healthy}
+    working_dir: /project
+    environment:
+      DBT_PROFILES_DIR: /project
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    volumes: [./analytics/dbt:/project]
+    entrypoint: ["dbt"]
+    command: ["build"]

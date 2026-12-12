@@ -34,6 +34,7 @@ services:
       POSTGRES_USER: hydra_admin
       POSTGRES_PASSWORD: ${HYDRA_DB_PASSWORD:-}
       WRITER_PASSWORD: ${HYDRA_WRITER_PASSWORD:-}
+      REPLAY_PASSWORD: ${HYDRA_REPLAY_PASSWORD:-}
       READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -43,6 +44,19 @@ services:
       interval: 15s
       timeout: 5s
       retries: 8
+  migrate:
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    profiles: [lakehouse]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGHOST: postgres
+      PGDATABASE: hydraflow
+      PGUSER: hydra_admin
+      PGPASSWORD: ${HYDRA_DB_PASSWORD:-}
+      REPLAY_PASSWORD: ${HYDRA_REPLAY_PASSWORD:-}
+    volumes: [./infrastructure/postgres:/migrations:ro]
+    entrypoint: ["/bin/sh","-ec","for f in /migrations/00[3-9]-*.sql; do psql -v ON_ERROR_STOP=1 -f \"$$f\"; done"]
   archiver:
     build: {context: ., dockerfile: backend/Dockerfile}
     image: hydraflow-services:0.1.0

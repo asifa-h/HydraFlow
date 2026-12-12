@@ -21,9 +21,9 @@ class RepositoryTests(unittest.TestCase):
     def test_postgres_migration_syntax(self):
         for path in (ROOT / "infrastructure/postgres").glob("*.sql"):
             sql = "\n".join(line for line in path.read_text().splitlines() if not line.startswith(chr(92)))
-            sql = re.sub(r":'(?:writer|reader)_password'", "'test-placeholder'", sql)
+            sql = re.sub(r":'(?:writer|reader|replay)_password'", "'test-placeholder'", sql)
             with self.subTest(path=path):
-                parse_sql(sql)
+                parse_sql(sql.replace(chr(92) + 'gexec', ';'))
 
     def test_readme_local_links_resolve(self):
         doc = (ROOT / "README.md").read_text(encoding="utf-8")

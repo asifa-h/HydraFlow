@@ -1,0 +1,42 @@
+version: 2
+sources:
+  - name: silver
+    database: hydro
+    schema: silver
+    tables:
+      - name: measurements
+        description: Accepted revisions owned by Spark. Mixed origins have different freshness semantics.
+        loaded_at_field: received
+        freshness:
+          filter: "origin <> 'synthetic'"
+          warn_after: {count: 24, period: hour}
+models:
+  - name: int_latest_measurement
+    description: One revision per logical measurement using the Spark Gold revision order. Exposes station and sampling-point identifiers for analytical queries.
+    columns:
+      - name: logical_id
+        tests: [unique, not_null]
+  - name: stg_revision_quality
+    description: Incremental projection of quality flags, with one row per Silver revision.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: origin
+        tests:
+          - accepted_values:
+              values: [observed, forecast, reanalysis, synthetic]
+  - name: int_source_day
+    description: Quality counts by provider, origin and valid day.
+    columns:
+      - name: source
+        tests:
+          - relationships:
+              to: ref('stg_revision_quality')
+              field: source
+  - name: mart_source_quality
+    description: Aggregate revision and quality counts for each source and origin.
+    columns:
+      - name: source
+        tests: [not_null]
+      - name: revision_count
+        tests: [not_null]
