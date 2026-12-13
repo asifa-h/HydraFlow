@@ -24,7 +24,8 @@
 | Dual-job recovery | VERIFIED | reliability-lab/restart-worker.ps1, .runtime/experiments, BENCHMARK_RESULTS.md | Live restored 2524 and completed 2525. Replay restored 2294 and completed 2295. The combined check passed after 27.404 seconds. The post-interruption API, browser, replay and monitoring checks passed. |
 | Sustained-load recovery | VERIFIED | reliability-lab/run-load.ps1, workload.py, experiment.py, summarize.py, HttpSourceTest.java | The isolated development profile passed the 1,000-record baseline and both loaded worker failures. See [measurements and failed trials](BENCHMARK_RESULTS.md#sustained-load-on-12-december-2026) and [commands](docs/runbooks/load.md). This used a Docker volume for checkpoint state and a dedicated test archive writer. |
 | PostgreSQL CDC | VERIFIED | compose.cdc.yml, infrastructure/cdc, scripts/check-cdc.ps1, backend/api.py | Private acceptance cluster captured a snapshot, station rename, threshold age update, change after Connect restart and deletes. Exact-offset retry ignored. [12 events and timing](docs/runbooks/cdc.md). Live activation remains opt-in. |
-| Advanced engineering | DEFERRED | See docs/MASTER_SPEC.md sections 15–23 and 32 | OpenLineage, satellite, additional UI pages and broader reliability tests require individual implementation and verification. |
+| Dataset lineage | PARTIAL | compose.lineage.yml, infrastructure/lineage, orchestration/dags, backend/lineage.py | Native Airflow and Spark events, a verified publish receipt and four dbt model results reached Marquez. Some internal SQL executions were missed. [Scope and replay instructions](docs/runbooks/lineage.md). |
+| Advanced engineering | DEFERRED | See docs/MASTER_SPEC.md sections 15–23 and 32 | Satellite, additional UI pages and broader reliability tests require individual implementation and verification. |
 
 ## Current verification boundary
 

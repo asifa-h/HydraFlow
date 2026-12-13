@@ -188,5 +188,11 @@ def cdc_status():
             "last_poll": heartbeat[0]["seen"] if heartbeat else None}
 
 
+@app.get("/api/v1/lineage")
+def lineage_status():
+    from backend.lineage import status
+    return status()
+
+
 if Path("/app/web/index.html").is_file():
     app.mount("/", StaticFiles(directory="/app/web", html=True), name="control-center")

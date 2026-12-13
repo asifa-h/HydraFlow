@@ -18,3 +18,5 @@
 | Browser | React 19.1.1, Vite 6.4.6, TypeScript 5.8.3, Tailwind 4.3.5, MapLibre GL 5.24.1, Playwright 1.55.1 | Type-checked production build and Edge smoke. Locked package graph in frontend/package-lock.json. |
 
 Future connector pins require an isolated integration check. Switching the Java toolchain on Windows is unnecessary for this tested combination.
+
+The [lineage profile](docs/runbooks/lineage.md) verifies Marquez 0.50.0, Airflow provider 2.0.0 on Airflow 2.10.5 and OpenLineage Spark 1.27.0 for Scala 2.12. openlineage-dbt 1.27.0 rejected Trino. The shipped adapter reads dbt 1.9.8 execution artifacts.

@@ -1,0 +1,74 @@
+services:
+  lineage-init:
+    profiles: [lineage]
+    image: postgres@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    environment:
+      PGHOST: postgres
+      PGUSER: hydra_admin
+      PGDATABASE: hydraflow
+      PGPASSWORD: ${HYDRA_DB_PASSWORD:-}
+      LINEAGE_PASSWORD: ${HYDRA_LINEAGE_PASSWORD:-}
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: [./infrastructure/lineage/init.sql:/init.sql:ro]
+    entrypoint: ["/bin/sh","-ec",'test -n "$$LINEAGE_PASSWORD" || exit 2; exec psql -f /init.sql']
+  marquez:
+    profiles: [lineage]
+    image: marquezproject/marquez@sha256:6d8a2c2cdb28a4f6d13f9ca6f8cc055d8312c4dee204ebeb848efdd76e6ab30e
+    mem_limit: 720m
+    cpus: 2
+    environment:
+      POSTGRES_HOST: postgres
+      LINEAGE_PASSWORD: ${HYDRA_LINEAGE_PASSWORD:-}
+      JAVA_OPTS: "-Xms128m -Xmx380m"
+      MARQUEZ_CONFIG: /tmp/hydra.yml
+    volumes: [./infrastructure/lineage/start.sh:/start.sh:ro]
+    entrypoint: ["/bin/bash","/start.sh"]
+    depends_on:
+      lineage-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://localhost:5000/api/v1/namespaces"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+  lineage-batch:
+    profiles: !override [lineage]
+    extends: {file: compose.batch.yml, service: batch}
+    environment:
+      HYDRA_LINEAGE: "1"
+    volumes: [./.tools/lineage:/listener:ro]
+  lineage-airflow:
+    profiles: [lineage]
+    build: ./infrastructure/lineage
+    image: hydraflow-lineage-airflow:2.10.5
+    mem_limit: 920m
+    environment:
+      HYDRA_LINEAGE: "1"
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__OPENLINEAGE__NAMESPACE: hydraflow
+      AIRFLOW__OPENLINEAGE__TRANSPORT: '{"type":"http","url":"http://marquez:5000"}'
+      AIRFLOW__OPENLINEAGE__DISABLE_SOURCE_CODE: "true"
+      AIRFLOW__OPENLINEAGE__DISABLED: "false"
+    volumes: [./orchestration/dags:/opt/airflow/dags:ro]
+    depends_on:
+      marquez: {condition: service_healthy}
+      lineage-batch: {condition: service_started}
+    command: ["bash","-ec","airflow db migrate && airflow dags test hydraflow_materialize"]
+
+  lineage-dbt:
+    profiles: [lineage]
+    image: hydraflow-dbt-lineage:1.9.3
+    build: {context: ./infrastructure/lineage, dockerfile: dbt.Dockerfile}
+    mem_limit: 460m
+    working_dir: /project
+    environment:
+      OPENLINEAGE_URL: http://marquez:5000
+      OPENLINEAGE_NAMESPACE: hydraflow
+      DBT_PROFILES_DIR: /project
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    volumes: [./analytics/dbt:/project]
+    depends_on:
+      trino: {condition: service_healthy}
+      marquez: {condition: service_healthy}
+    command: ["build"]

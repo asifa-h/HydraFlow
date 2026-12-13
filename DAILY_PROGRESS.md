@@ -37,3 +37,8 @@ Verified the private recovery profile with 1,000 baseline messages, 6,000 contin
 ### PostgreSQL CDC
 
 Verified an isolated snapshot, metadata changes, threshold freshness propagation, exact-coordinate retry, connector restart, deletes and tombstones. The consumer API read a running task, an active logical slot and 12 history entries. Stopped the test profile. [Coordinate and latency evidence](docs/runbooks/cdc.md).
+
+## 13 December 2026
+
+1. After Docker Desktop restarted, resumed validation from checkpoint 2979 and replay from 2747. Both reached the next checkpoint. The scheduled Airflow run for 04:00 UTC succeeded.
+2. Verified Marquez persistence after a restart. The native dbt wrapper failed on Trino after 13 successful build nodes. The artifact adapter published four verified model runs. The graph check counted 20 jobs and 13 distinct completed dataset pairs. [Run evidence](docs/runbooks/lineage.md).
