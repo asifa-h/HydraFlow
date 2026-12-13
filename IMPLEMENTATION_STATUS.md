@@ -26,7 +26,8 @@
 | PostgreSQL CDC | VERIFIED | compose.cdc.yml, infrastructure/cdc, scripts/check-cdc.ps1, backend/api.py | Private acceptance cluster captured a snapshot, station rename, threshold age update, change after Connect restart and deletes. Exact-offset retry ignored. [12 events and timing](docs/runbooks/cdc.md). Live activation remains opt-in. |
 | Dataset lineage | PARTIAL | compose.lineage.yml, infrastructure/lineage, orchestration/dags, backend/lineage.py | Native Airflow and Spark events, a verified publish receipt and four dbt model results reached Marquez. Some internal SQL executions were missed. [Scope and replay instructions](docs/runbooks/lineage.md). |
 | Archive and incremental Spark | VERIFIED | lakehouse/segments.py, lakehouse/archive.py, batch/materialize.py, 009-archive.sql, batch/maintenance.py | The repeat scanned zero rows. Two new USGS revisions arrived in one validated segment. Silver compaction preserved all 351 rows. [Measurements](BENCHMARK_RESULTS.md#archive-and-spark-on-13-december-2026). |
-| Advanced engineering | DEFERRED | See docs/MASTER_SPEC.md sections 15–23 and 32 | Satellite, additional UI pages and broader reliability tests require individual implementation and verification. |
+| IMERG Final V07B | TESTED / BLOCKED | satellite, batch/satellite.py, scripts/imerg.ps1 | The isolated synthetic HDF5, Parquet and Iceberg tests passed. Actual product access and authenticated publication await a matching authorized granule. [Evidence](docs/runbooks/imerg.md). |
+| Advanced engineering | DEFERRED | See docs/MASTER_SPEC.md sections 15–23 and 32 | Additional UI pages and broader reliability tests require individual implementation and verification. |
 
 ## Current verification boundary
 

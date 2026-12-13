@@ -46,3 +46,5 @@ Verified an isolated snapshot, metadata changes, threshold freshness propagation
 3. Verified archive readiness, a legacy USGS smoke and a new USGS smoke after the storage upgrade. Accepted 351 unique revisions including 20 synthetic. The repeated batch scanned zero objects and the next change scanned one. Dry-run orphan checks found zero candidates. Silver file compaction passed a two-way EXCEPT ALL comparison.
 
 4. Ran the independent Airflow quality task against 351 rows with 20 passing expectations and a separate freshness warning. Verified both JSON readers, 351 measurements and 12 alerts. Recorded rejected optional field additions under the existing compatibility rule.
+
+5. Confirmed an IMERG Final V07B granule using NASA CMR. The project has no Earthdata token or matching file. An explicitly synthetic HDF5 subset passed scaling, missing-value, half-hour depth and Parquet checks. Offline Spark verified four unique cells through two merges and an area-weighted summary. [Access and fixture scope](docs/runbooks/imerg.md).

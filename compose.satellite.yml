@@ -1,0 +1,12 @@
+services:
+  imerg:
+    image: hydraflow-satellite:0.1.0
+    build: ./satellite
+    mem_limit: 480m
+    profiles: [satellite]
+    environment:
+      AWS_ACCESS_KEY_ID: hydra-store
+      AWS_SECRET_ACCESS_KEY: ${HYDRA_STORE_SECRET:-}
+    volumes: [./satellite:/satellite:ro, ./.runtime/imerg:/input]
+    depends_on:
+      store-init: {condition: service_completed_successfully}

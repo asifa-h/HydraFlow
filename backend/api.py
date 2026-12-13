@@ -208,5 +208,14 @@ def quality_status():
     return {"state":state,"reports":reports}
 
 
+@app.get("/api/v1/satellite")
+def satellite_summaries():
+    if not query("SELECT to_regclass('serving.satellite_summary') IS NOT NULL AS present")[0]["present"]:
+        return {"state":"unconfigured","items":[]}
+    items = query("""SELECT summary FROM serving.satellite_summary
+                  WHERE summary->>'origin'='satellite_estimate' ORDER BY summary->>'start_utc' DESC LIMIT 96""")
+    return {"state":"operational" if items else "unconfigured","items":[r["summary"] for r in items]}
+
+
 if Path("/app/web/index.html").is_file():
     app.mount("/", StaticFiles(directory="/app/web", html=True), name="control-center")
