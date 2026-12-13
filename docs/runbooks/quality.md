@@ -1,0 +1,11 @@
+# Batch quality checks
+
+Run `.\scripts\verify-quality.ps1` after a published batch. This creates the report table and the hydra_quality role, starts the private runner and validates the latest serving receipt. Only this role can update the reports through the runner. It has no observation write permission. Use `GET /api/v1/quality` to read recent reports. Stop the optional service with `docker compose --profile '*' stop quality`.
+
+To add the task to scheduled runs, start the runner first, then set HYDRA_QUALITY=1 in .env and recreate only the scheduler with `docker compose --profile '*' up -d --no-deps airflow`. The task takes the publication UUID from Airflow XCom. Remove the setting and recreate the scheduler before disabling the service. A structural failure fails the validation task and leaves the original publication available for inspection. Validation is post-publication.
+
+The local pandas runner uses a single consistent PostgreSQL snapshot, requires the latest receipt and caps full-table evaluation at 50,000 rows. Presence, uniqueness, revision identity, unit mapping, coordinates, finite timestamps and payload references are distinct expectations. A 24-hour ingestion-age diagnostic flags old or future feeds separately. Historical and infrequently refreshed products may trigger a warning. This diagnostic has no emergency meaning. It does not establish a freshness target for any particular provider.
+
+On 13 December 2026, the independent Airflow test database executed both tasks successfully for batch b5892894-28a5-56e3-878f-920b2b692330. All 20 expectations passed for 351 records. The seven non-USGS real datasets were older than 24 hours. A direct check of 07d669ac-086f-491b-a535-e61330ae2467 gave the same result. The command used the normal Airflow image with HYDRA_QUALITY=1 and AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////tmp/hydra-quality.db, then `airflow db migrate` and `airflow dags test hydraflow_materialize`.
+
+To debug, query serving.quality_report by batch_id and inspect report.checks. Verify that the published revision count equals the database count. Change a copy of the pandas frame to pair a river level with a discharge unit and write a test that checks only the unit rule fails.

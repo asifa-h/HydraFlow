@@ -44,3 +44,5 @@ Verified an isolated snapshot, metadata changes, threshold freshness propagation
 2. Verified Marquez persistence after a restart. The native dbt wrapper failed on Trino after 13 successful build nodes. The artifact adapter published four verified model runs. The graph check counted 20 jobs and 13 distinct completed dataset pairs. [Run evidence](docs/runbooks/lineage.md).
 
 3. Verified archive readiness, a legacy USGS smoke and a new USGS smoke after the storage upgrade. Accepted 351 unique revisions including 20 synthetic. The repeated batch scanned zero objects and the next change scanned one. Dry-run orphan checks found zero candidates. Silver file compaction passed a two-way EXCEPT ALL comparison.
+
+4. Ran the independent Airflow quality task against 351 rows with 20 passing expectations and a separate freshness warning. Verified both JSON readers, 351 measurements and 12 alerts. Recorded rejected optional field additions under the existing compatibility rule.

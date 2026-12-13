@@ -36,8 +36,21 @@ def materialize(run_id, **_):
     return result
 
 
+def quality_check(ti, **_):
+    receipt = ti.xcom_pull(task_ids="archive_to_lakehouse_and_serving")
+    payload = json.dumps({"run_id":receipt["run_id"]}).encode()
+    with urlopen(Request("http://quality:8091/validate", data=payload), timeout=100) as response:
+        report = json.load(response)
+    if report["status"] not in ("warning","passed") or report["batch"] != receipt["run_id"]:
+        raise AirflowException("Published batch did not pass structural validation")
+    return {"batch":report["batch"],"status":report["status"],"checks":len(report["checks"])}
+
+
 with DAG("hydraflow_materialize", start_date=pendulum.datetime(2025, 1, 1, tz="UTC"), schedule="@hourly",
          catchup=False, max_active_runs=1, default_args={"retries": 2, "retry_delay": timedelta(minutes=2)},
          tags=["hydraflow", "iceberg"]) as dag:
-    PythonOperator(task_id="archive_to_lakehouse_and_serving", python_callable=materialize,
+    publication = PythonOperator(task_id="archive_to_lakehouse_and_serving", python_callable=materialize,
                    execution_timeout=timedelta(minutes=17))
+    if os.getenv("HYDRA_QUALITY") == "1":
+        publication >> PythonOperator(task_id="validate_publication",python_callable=quality_check,
+                                      execution_timeout=timedelta(minutes=3))

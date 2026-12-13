@@ -20,3 +20,5 @@
 Future connector pins require an isolated integration check. Switching the Java toolchain on Windows is unnecessary for this tested combination.
 
 The [lineage profile](docs/runbooks/lineage.md) verifies Marquez 0.50.0, Airflow provider 2.0.0 on Airflow 2.10.5 and OpenLineage Spark 1.27.0 for Scala 2.12. openlineage-dbt 1.27.0 rejected Trino. The shipped adapter reads dbt 1.9.8 execution artifacts.
+
+Great Expectations 1.7.1, pandas 2.1.4, NumPy 1.26.4 and psycopg 3.2.9 passed the [Airflow check](docs/runbooks/quality.md) on Python 3.12.11.

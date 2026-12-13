@@ -33,3 +33,7 @@
 The core source-to-browser path has runtime evidence. Individual rows marked VERIFIED cover only the operations described. The target portfolio is broader than this milestone. All SQL, schema evolution, performance, source-coverage and deployment claims require their own tests.
 
 Execution records include Maven package/test, Docker Compose config/up/ps/logs, PowerShell ingest and run-batch, Airflow list-runs, SQL source counts, the provenance smoke test and the Playwright browser test. Raw responses, manifests and experiment output remain in the ignored .runtime directory. See BENCHMARK_RESULTS.md for measured quantities and DAILY_PROGRESS.md for chronology.
+
+## Quality and evolution on 13 December 2026
+
+VERIFIED in compose.quality.yml, quality/check.py and orchestration/dags/materialize.py. [Airflow quality verification](docs/runbooks/quality.md) passed 20 structural checks with seven age warnings. TESTED in infrastructure/registry/contracts.py. Local reader migration passed for both artifacts. Apicurio rejected the proposed top-level additions. Both original registered versions remain unchanged.

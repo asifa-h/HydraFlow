@@ -6,6 +6,7 @@ services:
     mem_limit: 850m
     command: ["bash","-ec","airflow db migrate && exec airflow scheduler"]
     environment:
+      HYDRA_QUALITY: ${HYDRA_QUALITY:-0}
       AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"

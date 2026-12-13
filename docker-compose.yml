@@ -1,5 +1,5 @@
 name: hydraflow
-include: [compose.streaming.yml, compose.storage.yml, compose.batch.yml, compose.orchestration.yml, compose.frontend.yml, compose.replay.yml, compose.analytics.yml, compose.observability.yml, compose.registry.yml, compose.cdc.yml, compose.lineage.yml]
+include: [compose.streaming.yml, compose.storage.yml, compose.batch.yml, compose.orchestration.yml, compose.frontend.yml, compose.replay.yml, compose.analytics.yml, compose.observability.yml, compose.registry.yml, compose.cdc.yml, compose.lineage.yml, compose.quality.yml]
 services:
   kafka:
     image: apache/kafka:4.4.0

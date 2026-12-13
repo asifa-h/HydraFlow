@@ -194,5 +194,19 @@ def lineage_status():
     return status()
 
 
+@app.get("/api/v1/quality")
+def quality_status():
+    from urllib.request import urlopen
+    if not query("SELECT to_regclass('serving.quality_report') IS NOT NULL AS present")[0]["present"]:
+        return {"state":"unconfigured","reports":[]}
+    reports = query("SELECT checked_at,report FROM serving.quality_report ORDER BY checked_at DESC LIMIT 10")
+    try:
+        with urlopen("http://quality:8091/ready",timeout=2) as response:
+            state = "operational" if response.status==204 else "degraded"
+    except OSError:
+        state = "stopped"
+    return {"state":state,"reports":reports}
+
+
 if Path("/app/web/index.html").is_file():
     app.mount("/", StaticFiles(directory="/app/web", html=True), name="control-center")

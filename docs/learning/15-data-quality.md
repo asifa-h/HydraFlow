@@ -27,3 +27,5 @@ Malformed data should advance through quarantine. A dependency or serialization 
 Can one overall quality score prove accuracy? Accuracy requires a suitable reference and measurement context. Create tests for zero precipitation, missing precipitation and an extreme positive value. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
 
 [Official reference](https://json-schema.org/understanding-json-schema/)
+
+Follow [the batch checks](../runbooks/quality.md) from XCom to the transaction and report. Write a negative test combining a duplicate canonical key with valid event IDs. Explain how a locally readable event can still be rejected during registry migration.
