@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 from pathlib import PurePosixPath
 
 import boto3
+from lakehouse.segments import lookup
 from confluent_kafka import Consumer, TopicPartition
 
 
@@ -28,7 +29,7 @@ def main():
     upstream = next(f for f in json.loads(raw)["features"] if f["id"] == meta["feature_id"])
     assert float(upstream["properties"]["value"]) == event["measurement"]["original_value"]
     k = meta["kafka"]
-    archived = json.loads(get(client, f"bronze/kafka/{k['topic']}/{k['partition']}/{k['offset']:020d}.json"))
+    archived = lookup(client,"hydraflow",k["topic"],k["partition"],k["offset"])
     assert archived["payload"]["event_id"] == event["event_id"]
     consumer = Consumer({"bootstrap.servers": "kafka:9092", "group.id": "hydraflow-readonly-smoke", "enable.auto.commit": False})
     try:

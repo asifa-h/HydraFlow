@@ -65,7 +65,14 @@ services:
     command: ["python","-m","lakehouse.archive"]
     restart: on-failure
     mem_limit: 200m
+    stop_grace_period: 60s
     environment:
+      ARCHIVE_MESSAGES: ${HYDRA_ARCHIVE_MESSAGES:-500}
+      ARCHIVE_SECONDS: ${HYDRA_ARCHIVE_SECONDS:-2}
+      ARCHIVE_BYTES: ${HYDRA_ARCHIVE_BYTES:-4194304}
+      ARCHIVE_COMPRESSION: ${HYDRA_ARCHIVE_COMPRESSION:-gzip}
+      ARCHIVE_BY_SOURCE: ${HYDRA_ARCHIVE_BY_SOURCE:-1}
+      ARCHIVE_GROUP_SECONDS: ${HYDRA_ARCHIVE_GROUP_SECONDS:-3600}
       AWS_ACCESS_KEY_ID: hydra-store
       AWS_SECRET_ACCESS_KEY: ${HYDRA_STORE_SECRET:-}
     depends_on:

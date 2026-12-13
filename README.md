@@ -86,6 +86,7 @@ The start scripts use the dedicated hydraflow project by default. Set HYDRA_PROJ
 
 ## Verification
 
+- Run `.\scripts\inspect-iceberg.ps1` for a dry-run inventory or add `-CompactSilver` for a snapshot-preserving rewrite with a full multiset comparison. [Measured storage results](BENCHMARK_RESULTS.md#archive-and-spark-on-13-december-2026).
 - Run `.\scripts\verify-analytics.ps1` after a completed Spark batch to compare both snapshot IDs, build and test the dbt models, check real-source freshness and run the analytical queries.
 - Java unit tests cover source parsing, corrected revisions, negative gauge heights, retry decisions and malformed input. Run the Maven test goal from the root.
 - scripts/smoke-test.ps1 checks one served USGS revision against its SHA-256 source response, upstream feature, original Kafka record, archived bytes and Silver/Gold snapshot files.

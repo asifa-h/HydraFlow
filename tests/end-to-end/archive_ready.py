@@ -1,5 +1,5 @@
 """Wait for accepted rows from each demo dataset. Exit 2 signals normal startup lag."""
-import json
+from lakehouse.segments import read
 import sys
 import boto3
 
@@ -9,8 +9,8 @@ seen = set()
 for page in s3.get_paginator("list_objects_v2").paginate(Bucket="hydraflow",Prefix="bronze/kafka/hydro.environment.validated/"):
     for item in page.get("Contents", []):
         obj = s3.get_object(Bucket="hydraflow", Key=item["Key"])
-        source = json.load(obj["Body"])["payload"]["source"]
-        seen.add(source)
+        for row in read(obj["Body"].read(), item["Key"]):
+            seen.add(row["payload"]["source"])
         if expected <= seen:
             break
     if expected <= seen:

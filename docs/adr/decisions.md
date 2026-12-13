@@ -203,3 +203,7 @@ Use separate Compose projects with internal networks, named checkpoint storage a
 ## ADR-016 · Configuration publication
 
 Publish only source configuration, station configuration and the existing station thresholds. Project changes into a separate unreplicated schema using one transaction per Kafka coordinate. Preserve tombstones and log positions. Keep per-record provider metadata and current configuration distinct. A failed or paused connector can increase retained WAL. Cap the local slot budget and monitor slot state.
+
+## ADR-017 · Immutable archive segments
+
+Keep individual provider bytes and request manifests unchanged. Batch Kafka envelopes into checksummed JSON Lines with lossless base64. Object names include topic, partition, first and last offsets, UTC time bucket, sanitized source and content hash. The consumer explicitly commits next offsets only after all writes return. A crash can yield overlapping segments when poll boundaries change. Bronze merges by coordinate and Silver by event ID. The processed-object ledger advances transactionally with serving publication. Event time never gates admission. Object keys must remain immutable. An empty delta reuses the last successful receipt and its pinned snapshots. The writer limits via HYDRA_ARCHIVE_MESSAGES, HYDRA_ARCHIVE_BYTES, HYDRA_ARCHIVE_SECONDS, HYDRA_ARCHIVE_GROUP_SECONDS, HYDRA_ARCHIVE_BY_SOURCE and HYDRA_ARCHIVE_COMPRESSION are configured in compose.storage.yml.

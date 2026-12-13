@@ -31,6 +31,7 @@ def session():
         "spark.hadoop.fs.s3a.aws.credentials.provider": "com.amazonaws.auth.EnvironmentVariableCredentialsProvider",
         "spark.sql.session.timeZone": "UTC",
         "spark.sql.shuffle.partitions": "2",
+        "spark.sql.sources.parallelPartitionDiscovery.parallelism": "4",
     }
     builder = SparkSession.builder.appName("HydraFlow materialization")
     for key, value in settings.items():
@@ -38,22 +39,68 @@ def session():
     return builder.getOrCreate()
 
 
-def lake(spark):
+def pending_objects(spark, conn):
+    # Object keys are immutable. A later key can contain earlier event times and offsets.
+    processed = {}
+    rows = conn.createStatement().executeQuery("SELECT object_path,bytes FROM serving.processed_archive")
+    while rows.next():
+        processed[rows.getString(1)] = rows.getLong(2)
+    rows.close()
+    root = spark._jvm.org.apache.hadoop.fs.Path("s3a://hydraflow/bronze/kafka/hydro.environment.validated")
+    fs = root.getFileSystem(spark._jsc.hadoopConfiguration())
+    listing = fs.listFiles(root, True)
+    pending = {}
+    while listing.hasNext():
+        item = listing.next()
+        name = item.getPath().toString()
+        if not name.endswith((".json",".jsonl",".jsonl.gz")):
+            continue
+        size = item.getLen()
+        if name in processed:
+            if size != processed[name]:
+                raise ValueError("Previously processed object changed size")
+        else:
+            pending[name] = size
+    if not processed and not pending:
+        raise ValueError("No validated archive available")
+    return pending
+
+
+def unchanged(conn, run, started):
+    # Reuse only a successful receipt tied to the current serving row count.
+    statement = conn.prepareStatement("""INSERT INTO serving.batch_run
+        (id,finished,observations,silver_snapshot,gold_snapshot,elapsed_seconds,new_revisions,
+        archive_objects,archive_bytes,archive_rows)
+        SELECT ?::uuid,clock_timestamp(),observations,silver_snapshot,gold_snapshot,?,0,0,0,0 FROM
+          (SELECT * FROM serving.batch_run ORDER BY finished DESC LIMIT 1) previous
+        WHERE observations=(SELECT count(*) FROM serving.observation)""")
+    statement.setString(1, run)
+    statement.setDouble(2, time.monotonic()-started)
+    if statement.executeUpdate() != 1:
+        raise ValueError("No matching prior publication for unchanged inputs")
+    statement.close()
+
+
+def lake(spark, objects):
     sql = spark.sql
     for name in ["bronze", "silver", "gold"]:
         sql(f"CREATE NAMESPACE IF NOT EXISTS hydro.{name}")
     sql("""CREATE TABLE IF NOT EXISTS hydro.bronze.validated_log
         (topic STRING, partition_id INT, offset_id BIGINT, payload STRING) USING iceberg""")
-    path = "s3a://hydraflow/bronze/kafka/hydro.environment.validated/*/*.json"
-    archived = spark.read.text(path)
-    archived.selectExpr("get_json_object(value,'$.topic') topic",
+    archived = spark.read.text(sorted(objects))
+    incoming = archived.selectExpr("get_json_object(value,'$.topic') topic",
         "cast(get_json_object(value,'$.partition') as int) partition_id",
         "cast(get_json_object(value,'$.offset') as bigint) offset_id",
-        "get_json_object(value,'$.payload') payload").createOrReplaceTempView("incoming")
+        "get_json_object(value,'$.payload') payload").cache()
+    scanned = incoming.count()
+    if not scanned or incoming.where("topic IS NULL OR topic != 'hydro.environment.validated' OR "
+        "partition_id IS NULL OR offset_id IS NULL OR get_json_object(payload,'$.event_id') IS NULL").take(1):
+        raise ValueError("Invalid validated archive envelope")
+    incoming.dropDuplicates(["topic","partition_id","offset_id"]).createOrReplaceTempView("incoming")
     sql("""MERGE INTO hydro.bronze.validated_log t USING incoming s
         ON t.topic=s.topic AND t.partition_id=s.partition_id AND t.offset_id=s.offset_id
         WHEN NOT MATCHED THEN INSERT *""")
-    rows = spark.table("hydro.bronze.validated_log")
+    rows = spark.table("incoming")
     cols = []
     for name, path in FIELDS.items():
         dtype = {"event_time": "timestamp", "received": "timestamp", "latitude": "double",
@@ -75,14 +122,15 @@ def lake(spark):
                max(value) maximum,avg(value) mean,
                CASE WHEN kind IN ('rain','precipitation') THEN sum(value) END total_mm
         FROM versions WHERE n=1 GROUP BY source,origin,site,kind,unit,to_date(event_time)""")
-    return spark.table("hydro.silver.measurements")
+    changed = spark.table("parsed").select("event_id").distinct()
+    return spark.table("hydro.silver.measurements").join(changed, "event_id", "left_semi"), scanned
 
 
 def snapshot(spark, table):
     return spark.sql(f"SELECT snapshot_id FROM hydro.{table}.snapshots ORDER BY committed_at DESC LIMIT 1").first()[0]
 
 
-def publish(spark, conn, rows, run, started):
+def publish(spark, conn, rows, run, started, objects, scanned):
     # Stage appends can repeat after a task retry. The final transaction resolves duplicate event IDs.
     rows.withColumn("run_key", F.lit(run)).write.jdbc(DB, "serving.stage", mode="append",
         properties={"user": "hydra_writer", "password": PASSWORD, "driver": "org.postgresql.Driver"})
@@ -111,6 +159,23 @@ def publish(spark, conn, rows, run, started):
         statement.setString(1, run)
         statement.executeUpdate()
         statement.close()
+        marker = conn.prepareStatement("INSERT INTO serving.processed_archive VALUES (?,?,?::uuid)")
+        for path, size in objects.items():
+            marker.setString(1,path)
+            marker.setLong(2,size)
+            marker.setString(3,run)
+            marker.addBatch()
+        marker.executeBatch()
+        marker.close()
+        metrics = conn.prepareStatement("""UPDATE serving.batch_run SET archive_objects=?,archive_bytes=?,
+            archive_rows=?,elapsed_seconds=? WHERE id=?::uuid""")
+        metrics.setInt(1,len(objects))
+        metrics.setLong(2,sum(objects.values()))
+        metrics.setLong(3,scanned)
+        metrics.setDouble(4,time.monotonic()-started)
+        metrics.setString(5,run)
+        metrics.executeUpdate()
+        metrics.close()
         conn.commit()
     except Exception:
         conn.rollback()
@@ -131,7 +196,12 @@ def main(run):
         check = conn.prepareStatement("SELECT 1 FROM serving.batch_run WHERE id=?::uuid")
         check.setString(1, run)
         if not check.executeQuery().next():
-            publish(spark, conn, lake(spark), run, started)
+            pending = pending_objects(spark,conn)
+            if pending:
+                rows, scanned = lake(spark,pending)
+                publish(spark,conn,rows,run,started,pending,scanned)
+            else:
+                unchanged(conn,run,started)
     finally:
         conn.close()
         spark.stop()

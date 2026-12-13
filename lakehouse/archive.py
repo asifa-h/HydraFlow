@@ -1,5 +1,7 @@
 """Archive source bytes and broker records before committing each partition's offsets."""
-import base64
+import os
+import signal
+import threading
 import hashlib
 import json
 import time
@@ -8,7 +10,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 import boto3
-from confluent_kafka import Consumer, KafkaError, KafkaException
+from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition
+from lakehouse.segments import encode, write
 
 BUCKET = "hydraflow"
 TOPICS = ["hydro." + t for t in (
@@ -56,43 +59,63 @@ def sync_manifests(client, known, stamps):
         stamps[path.name] = stamp
 
 
-def archive(client, msg, known):
-    body = msg.value()
-    try:
-        data = json.loads(body) if body is not None else None
-    except (UnicodeDecodeError, ValueError):
-        data = None
-    if isinstance(data, dict):
-        preserve_source(client, data, known)
-    key = msg.key().decode("utf-8", errors="replace") if msg.key() is not None else None
-    row = {"topic": msg.topic(), "partition": msg.partition(), "offset": msg.offset(), "key": key,
-           "payload": data, "raw_base64": base64.b64encode(body).decode() if body is not None else None}
-    path = f"bronze/kafka/{msg.topic()}/{msg.partition()}/{msg.offset():020d}.json"
-    client.put_object(Bucket=BUCKET, Key=path, Body=json.dumps(row).encode(), ContentType="application/json")
+def persist(consumer, client, batch, known, target, compression, by_source, span):
+    records, offsets = [], {}
+    for msg in batch:
+        if msg.error():
+            if msg.error().code() == KafkaError._PARTITION_EOF:
+                continue
+            raise KafkaException(msg.error())
+        row = encode(msg)
+        if isinstance(row["payload"], dict):
+            preserve_source(client, row["payload"], known)
+        records.append((row,msg.timestamp()[1]))
+        offsets[msg.topic(),msg.partition()] = msg.offset()+1
+    if not records:
+        return
+    created = write(client, BUCKET, records, target, compression, by_source, span)
+    committed = consumer.commit(offsets=[TopicPartition(t,p,o) for (t,p),o in offsets.items()],asynchronous=False)
+    if any(part.error for part in committed):
+        raise RuntimeError("Incomplete archive offset commit")
+    print(json.dumps({"action":"archived","records":len(records),"objects":created}),flush=True)
 
 
 def main():
+    size = int(os.getenv("ARCHIVE_MESSAGES","500"))
+    interval = float(os.getenv("ARCHIVE_SECONDS","2"))
+    target = int(os.getenv("ARCHIVE_BYTES","4194304"))
+    compression = os.getenv("ARCHIVE_COMPRESSION","gzip")
+    by_source = os.getenv("ARCHIVE_BY_SOURCE","1") == "1"
+    span = int(os.getenv("ARCHIVE_GROUP_SECONDS","3600"))
+    if not (1 <= size <= 5000 and .1 <= interval <= 30 and 1024 <= target <= 16777216
+            and compression in ("gzip","none") and 1 <= span <= 86400):
+        raise ValueError("Invalid archive limits")
     client = boto3.client("s3", endpoint_url="http://minio:9000", region_name="us-east-1")
-    consumer = Consumer({"bootstrap.servers": "kafka:9092", "group.id": "hydraflow-archive-v1",
-                         "enable.auto.commit": False, "auto.offset.reset": "earliest"})
+    consumer = Consumer({"bootstrap.servers":"kafka:9092","group.id":"hydraflow-archive-v1",
+                         "enable.auto.commit":False,"enable.auto.offset.store":False,"auto.offset.reset":"earliest",
+                         "queued.max.messages.kbytes":16384})
     consumer.subscribe(TOPICS)
     known, stamps = set(), {}
+    stopped = threading.Event()
+    signal.signal(signal.SIGTERM,lambda *_: stopped.set())
+    signal.signal(signal.SIGINT,lambda *_: stopped.set())
     next_scan = 0.0
     try:
-        while True:
+        while not stopped.is_set():
             if time.monotonic() >= next_scan:
                 sync_manifests(client, known, stamps)
                 next_scan = time.monotonic() + 10
-            batch = consumer.consume(100, timeout=2)
-            for msg in batch:
-                if msg.error():
-                    if msg.error().code() == KafkaError._PARTITION_EOF:
-                        continue
-                    raise KafkaException(msg.error())
-                archive(client, msg, known)
-            if batch:
-                consumer.commit(asynchronous=False)
-                print(json.dumps({"action": "archived", "records": len(batch)}), flush=True)
+            batch, buffered = [], 0
+            deadline = time.monotonic()+interval
+            while len(batch)<size and buffered<8388608 and not stopped.is_set():
+                remaining = deadline-time.monotonic()
+                if remaining<=0:
+                    break
+                item = consumer.poll(min(.25,remaining))
+                if item is not None:
+                    batch.append(item)
+                    buffered += len(item.value() or b"")
+            persist(consumer,client,batch,known,target,compression,by_source,span)
     finally:
         consumer.close()
 

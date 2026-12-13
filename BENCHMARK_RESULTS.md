@@ -52,3 +52,18 @@ For the loaded runs the Silver snapshots were `5585217865678413679` and `2990082
 - Trial `8f853789fd` used a Windows bind mount and timed out with 4,622 offsets outstanding. The window task was still initializing while the job reported RUNNING. Moving the lab checkpoint directory to a Docker volume and checking each task resolved this in two subsequent trials. The live mount was preserved. This comparison does not isolate every cause of the slow restore.
 - At 18:06:43.474 UTC the burst JobManager reported a checkpoint could not start because the source task was unavailable. The job subsequently checkpointed and drained. Startup also had an earlier trigger failure outside the measurement interval. The exact cause of the older idle run's failure could not be confirmed from the retained logs.
 - In both loaded runs the independent consumer group split 2+1 partitions and recovered all three with offset 1 preserved. The outage probes recorded OperationalError for PostgreSQL and EndpointConnectionError for MinIO, then successful readiness reads and successful publication. These probes ran before loading. Higher sustained rates and larger datasets remain unverified.
+
+## Archive and Spark on 13 December 2026
+
+The old store held 744 Kafka objects (2,407,150 bytes), including 349 validated objects (1,160,437 bytes). Piping reliability-lab/archive_size.py into the archiver's Python interpreter encoded those same 349 envelopes into 13 in-memory gzip segments (149,382 bytes). Full decoded dictionaries matched by Kafka coordinate. The grouping used ingestion time, source and partition in a single offline pass. Actual production groups use broker timestamps and bounded poll windows. The comparison left legacy objects intact.
+
+| Run UUID | Object / input rows | New / final revisions | Receipt elapsed |
+|---|---|---|---:|
+| cdd436b5-a33c-47ee-aa75-804ebd284b23 | 349 / 349 legacy input | 0 / 349 | 26.809 s |
+| 0324409e-a49d-4557-98fa-173f5270dd15 | 349 / 349 ledger initialization | 0 / 349 | 25.069 s |
+| 2af28d72-edcc-4650-b00b-62339b4668f8 | 0 / 0 unchanged | 0 / 349 | 14.562 s |
+| 07d669ac-086f-491b-a535-e61330ae2467 | 1 / 2 new (3194 bytes) | 2 / 351 | 31.196 s |
+
+These individual scripts/run-batch.ps1 observations include Spark initialization inside materialize.py. The legacy row count comes from the one-row-per-object inventory. A single follow-up scripts/ingest.ps1 usgs USGS-02292740 request got two acknowledgements. Provenance matched feature 5e7e84b9-3ba8-4b1a-99ce-2fbae4d0266a at raw water-level partition 2 offset 17. The full serving table contained 28 observed, 159 forecast, 144 reanalysis and 20 simulated revisions. No peak-memory or query-plan comparison was captured for these Spark runs.
+
+scripts/inspect-iceberg.ps1 -CompactSilver found 20 Bronze, one Gold and ten Silver files. The rewrite combined five Silver files into one. Active Silver changed from 164,643 bytes in ten files to 129,932 bytes in six files. Snapshot 3274452398404540943 and new snapshot 3106341313403328518 matched in both directions for all 351 rows. No retained files were deleted. No orphan candidates were found in dry-run mode. Expiration is a preview based on age. Published snapshots and readers still require an explicit retention review.
