@@ -54,3 +54,7 @@ Verified an isolated snapshot, metadata changes, threshold freshness propagation
 ## Local hardening on 13 December 2026
 
 TESTED the [security and operations controls](docs/runbooks/security.md). Both Compose models rendered. Smoke required active operators and completed checkpoints on live and replay, then verified USGS-02292740 partition 2 offset 17 through the serving snapshots. Rebuilt reader returned CSP and HTTP 403 for a tokenless replay request. No leaks found in the 15-commit Git scan. Backend Python advisory findings fell from 12 to zero in that scan. Java, OS and optional images have no equivalent clearance.
+
+## Control Center integration on 13 December 2026
+
+VERIFIED frontend/src/Engineering.tsx with backend/api.py, scripts/export-reports.ps1 and scripts/verify-registry.ps1 -Samples. The first registry rerun failed during API replacement. The retry verified 351 measurements and 12 documents. Three reconciled experiments, 350 processed objects, two quality reports and 20 Marquez jobs were visible through the API. Primary CDC and satellite were unconfigured. TypeScript and Vite passed with a map chunk warning. Both Playwright tests passed in 15.1 s, including mobile navigation and an interrupted request. See [Engineering](docs/images/engineering.png).

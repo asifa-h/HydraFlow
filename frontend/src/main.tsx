@@ -4,9 +4,10 @@ import {api,date,label} from './types'
 import type {Overview,Source,Reading,EventPage,Station,Batch} from './types'
 import Documents from './Documents'
 import Replay from './Replay'
+import Engineering from './Engineering'
 import './style.css'
 const StationMap=lazy(()=>import('./StationMap'))
-const tabs=['Overview','Monitoring map','Event explorer','Sources','Quarantine','Official alerts','Replay studio','Batch history'] as const
+const tabs=['Overview','Monitoring map','Event explorer','Sources','Quarantine','Official alerts','Replay studio','Batch history','Engineering'] as const
 type Tab=typeof tabs[number]
 
 function useData<T>(path:string, refresh:number) {
@@ -59,6 +60,7 @@ function App() {
     {(tab==='Quarantine'||tab==='Official alerts')&&<Documents alerts={tab==='Official alerts'} refresh={refresh}/>}
     {tab==='Replay studio'&&<Replay/>}
     {tab==='Batch history'&&<section>{runs.data?<div className="scroll"><table><thead><tr>{['Committed (UTC)','Rows','Silver snapshot','Gold snapshot'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{runs.data.map(r=><tr key={r.id}><td>{date(r.finished)}</td><td>{r.observations}</td><td>{r.silver_snapshot}</td><td>{r.gold_snapshot}</td></tr>)}</tbody></table></div>:<State err={runs.error}/>}</section>}
+    {tab==='Engineering'&&<Engineering refresh={refresh}/>}
     </main><footer>Environmental research and decision support only. HydraFlow has no official emergency warning authority.</footer></>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

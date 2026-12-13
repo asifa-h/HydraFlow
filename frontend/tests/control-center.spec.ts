@@ -20,3 +20,28 @@ test('an observed gauge travels from the API to the event inspector',async({page
   await page.getByRole('button',{name:'Batch history'}).click()
   await expect(page.locator('tbody tr').first()).toBeVisible()
 })
+
+test('engineering reports reflect this project and remain usable without optional profiles',async({page,request})=>{
+  const metrics=await (await request.get('/api/v1/engineering')).json()
+  expect((await request.post('/api/v1/replay')).status()).toBe(403)
+  const root=await page.goto('/')
+  expect(root?.headers()['content-security-policy']).toContain("frame-ancestors 'none'")
+  await page.getByRole('button',{name:'Engineering',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'Validated archive'})).toBeVisible()
+  if(metrics.experiments.runs.length){
+    for(const run of metrics.experiments.runs)await expect(page.getByText(run.id,{exact:true})).toBeVisible()
+    await page.screenshot({path:'../docs/images/engineering.png',fullPage:true})
+  }else await expect(page.getByText('No reconciled runs exported yet.')).toBeVisible()
+  await page.setViewportSize({width:390,height:844})
+  for(const [tab,path] of [['Data quality','quality'],['Lineage','lineage'],['Change capture','cdc'],['Satellite','satellite']]){
+    const data=await (await request.get('/api/v1/'+path)).json()
+    await page.getByRole('button',{name:tab,exact:true}).click()
+    await expect(page.locator('.engineering .badge')).toHaveText(data.state)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
+  await page.route('**/api/v1/lineage',route=>route.abort())
+  await page.getByRole('button',{name:'Lineage',exact:true}).click()
+  await expect(page.getByRole('alert')).toContainText('Refresh to retry')
+  await page.getByRole('button',{name:'Overview',exact:true}).click()
+  await expect(page.getByText('usgs-continuous',{exact:true})).toBeVisible()
+})

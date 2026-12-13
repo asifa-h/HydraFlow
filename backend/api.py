@@ -228,5 +228,34 @@ def satellite_summaries():
     return {"state":"operational" if items else "unconfigured","items":[r["summary"] for r in items]}
 
 
+def read_report(name, key):
+    path = Path("/reports") / name
+    try:
+        if path.is_symlink() or path.stat().st_size > 1_048_576:
+            raise ValueError("Invalid report")
+        data = json.loads(path.read_bytes())
+        if not isinstance(data, dict) or not isinstance(data.get(key), list):
+            raise ValueError("Incomplete report")
+        return {"state": "archived" if data[key] else "unconfigured",
+                key: data[key], "checkedAt": data.get("checkedAt")}
+    except FileNotFoundError:
+        return {"state": "unconfigured", key: []}
+    except (ValueError, OSError):
+        return {"state": "degraded", key: []}
+
+
+@app.get("/api/v1/engineering")
+def engineering():
+    stats = None
+    if query("SELECT to_regclass('serving.processed_archive') IS NOT NULL AS present")[0]["present"]:
+        stats = query("""SELECT count(*) objects, coalesce(sum(bytes),0)::bigint bytes
+                           FROM serving.processed_archive""")[0]
+        stats["batches"] = query("""SELECT finished,archive_objects,archive_bytes,archive_rows,observations
+                                      FROM serving.batch_run WHERE archive_objects IS NOT NULL
+                                      ORDER BY finished DESC LIMIT 8""")
+    return {"storage": stats, "experiments": read_report("experiments.json", "runs"),
+            "registry": read_report("registry.json", "artifacts")}
+
+
 if Path("/app/web/index.html").is_file():
     app.mount("/", StaticFiles(directory="/app/web", html=True), name="control-center")

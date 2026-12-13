@@ -28,7 +28,9 @@ services:
       READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
       REPLAY_PASSWORD: ${HYDRA_REPLAY_PASSWORD:-}
       OPERATOR_TOKEN: ${HYDRA_OPERATOR_TOKEN:-}
-    volumes: [./frontend/dist:/app/web:ro]
+    volumes:
+      - ./frontend/dist:/app/web:ro
+      - ./.runtime/reports:/reports:ro
     depends_on:
       migrate: {condition: service_completed_successfully}
     healthcheck:
