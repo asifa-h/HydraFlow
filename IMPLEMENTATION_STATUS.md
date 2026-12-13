@@ -38,3 +38,7 @@ Execution records include Maven package/test, Docker Compose config/up/ps/logs, 
 ## Quality and evolution on 13 December 2026
 
 VERIFIED in compose.quality.yml, quality/check.py and orchestration/dags/materialize.py. [Airflow quality verification](docs/runbooks/quality.md) passed 20 structural checks with seven age warnings. TESTED in infrastructure/registry/contracts.py. Local reader migration passed for both artifacts. Apicurio rejected the proposed top-level additions. Both original registered versions remain unchanged.
+
+## Kafka replication on 13 December 2026
+
+VERIFIED in reliability-lab/replication.yml, replication.py and verify-replication.ps1. [Three-broker acceptance](BENCHMARK_RESULTS.md#three-broker-acceptance-on-13-december-2026) passed. The normal deployment still has one broker.

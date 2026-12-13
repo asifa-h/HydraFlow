@@ -109,3 +109,5 @@ See [known issues](KNOWN_ISSUES.md) and the [full development specification](doc
 ## Optional verification profiles
 
 [Batch quality](docs/runbooks/quality.md) uses Great Expectations against a committed PostgreSQL publication. [Dataset lineage](docs/runbooks/lineage.md) uses a private Marquez database and native Spark and Airflow integrations. The latest verified data on 13 December comprised 331 real and 20 synthetic revisions.
+
+Exercise Kafka failover independently with [the three-broker lab](BENCHMARK_RESULTS.md#three-broker-acceptance-on-13-december-2026). Kafka replication in the lab leaves the standard local broker unchanged.

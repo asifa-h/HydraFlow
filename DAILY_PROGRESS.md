@@ -48,3 +48,5 @@ Verified an isolated snapshot, metadata changes, threshold freshness propagation
 4. Ran the independent Airflow quality task against 351 rows with 20 passing expectations and a separate freshness warning. Verified both JSON readers, 351 measurements and 12 alerts. Recorded rejected optional field additions under the existing compatibility rule.
 
 5. Confirmed an IMERG Final V07B granule using NASA CMR. The project has no Earthdata token or matching file. An explicitly synthetic HDF5 subset passed scaling, missing-value, half-hour depth and Parquet checks. Offline Spark verified four unique cells through two merges and an area-weighted summary. [Access and fixture scope](docs/runbooks/imerg.md).
+
+6. Verified leadership movement, minimum-ISR rejection, replica rejoin and exact readback of eleven synthetic records in the independent three-node lab. Stopped all three test brokers.
