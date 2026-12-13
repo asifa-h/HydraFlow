@@ -11,3 +11,7 @@
 | [US NWS](https://www.weather.gov/documentation/services-web-api) | US official alerts, forecasts and observations | Identifying User-Agent; retain attribution and upstream expiry | NWS Java runs produced four KNYC weather measurements, 14 Central Park forecast periods and 12 NY alerts. Official alerts have their own schema and topic. |
 | NASA GPM IMERG | Global 0.1 degree Final V07B half-hour satellite estimates | Earthdata Login and GES DISC authorization. [NASA product DOI](https://doi.org/10.5067/GPM/IMERG/3B-HH/07) | Confirmed a 2015-12-01 granule in CMR. No credentials or local granule. [Offline fixture only](docs/runbooks/imerg.md). |
 | HydraFlow simulator | Deterministic test scenarios only | Local generated data, always synthetic | Java produced 25 initial messages. The separate Python recovery lab reconciled 1,000, 6,000 and 10,000 records on private infrastructure. |
+
+## Retained inventory on 13 December 2026
+
+The main serving table held 144 Open-Meteo forecast, 144 historical, one flood, eight USGS, eight CWC level, eight CWC rainfall, four NWS observations and 14 NWS forecasts. These 331 revisions are separate from 20 simulator revisions and 12 NWS alert documents. The [clean rehearsal](docs/runbooks/rehearsal.md) has its own 307 real revisions without the NWS requests. Counts from different installations must remain separate. Keep raw responses and the full manifests local. Check provider terms for the intended use before redistributing any data.

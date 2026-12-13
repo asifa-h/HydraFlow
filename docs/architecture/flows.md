@@ -15,3 +15,10 @@
 | Debezium / Kafka Connect | Station, source and threshold configuration | Three hydro.cdc topics and PostgreSQL cdc history and current state | Isolated acceptance run verified initial snapshot, change propagation and recovery. |
 
 Spark and Trino share the PostgreSQL-backed Iceberg JDBC catalog (schema V1) and the MinIO warehouse. Spark accesses files through Hadoop S3A. Trino uses its native S3 client. The analytics verification reads both published snapshots by ID and reconciles the Gold sample count against the real logical measurements in Silver. Model forecasts have a valid time and a nullable issue time. A gauge observation can have a negative value relative to its datum. Stream freshness rules apply separately to historical backfills.
+
+## Additional evidence paths
+
+- Airflow optionally sends a publication receipt to the private quality runner. Its PostgreSQL result is independent of the batch transaction.
+- Instrumented Airflow, Spark, the publisher and the dbt artifact adapter emit observed job and dataset events to Marquez. GET /api/v1/lineage reads those events.
+- The IMERG adapter has a separate granule, masked cell and summary path. The network-isolated fixture uses a local catalogue. No real satellite product has been verified.
+- Engineering reads CDC slot and projection history, optional service health, quality reports, real satellite summaries, the SQL archive ledger and two fixed summary files. No Docker socket or fault injection command is exposed.

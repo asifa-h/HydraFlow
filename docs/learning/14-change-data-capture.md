@@ -7,3 +7,11 @@ The WAL position identifies source progress. A Kafka offset identifies a physica
 Read cdc.history for the station rename and trace both labels. Modify the test to change active twice, then deliver the earlier Kafka coordinate again. Check that the newer label and active flag survive. Add an assertion proving that no observation was changed. How would you reconstruct past configuration if effective time differed from commit time?
 
 If the worker is healthy but records stop, inspect task status, slot activity, retained bytes, projection heartbeat and the three topic positions separately. Review the snapshot and recovery procedure before taking any action that alters offsets.
+
+## Measure apply delay
+
+Run .\scripts\check-cdc.ps1 -EnableTest in its own project. Compare PostgreSQL WAL retention with Connect task state and cdc.heartbeat. The projection stores the source timestamp and the time of the SQL write. Kafka tombstones carry no source timestamp. Use the [CDC results](../runbooks/cdc.md) to identify the slower initial snapshot.
+
+**Independent exercise**
+
+Write a query grouping apply latency by operation and excluding missing timestamps. Add a test asserting that a tombstone never contributes a zero-duration observation. Why can slot retention increase even when the connector process is alive?

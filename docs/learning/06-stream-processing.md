@@ -25,3 +25,11 @@ A slow consumer increases lag. A watermark can stop without a job failure if no 
 Does a ten-minute watermark delay bound wall-clock latency? No. It depends on the event-time progress of active inputs. Test two series at the same time and one event delayed beyond a completed hour. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
 
 [Official reference](https://nightlies.apache.org/flink/flink-docs-release-1.20/docs/concepts/time/)
+
+## Separate delay from loss
+
+The skew run generated 509 delayed candidates but 508 distinct late-side records. Arrival time relative to the operator watermark determines that classification. The side stream supplements the main disposition. Inspect reliability-lab/workload.py and the late routing in StreamJob.java before comparing counters.
+
+**Independent exercise**
+
+Write a small event-time test with two partitions. Advance the watermark using an on-time reading, inject an earlier observation, then repeat its ID. Assert the main identity set separately from the late-side count. Why might the first delayed reading arrive before the watermark advances?

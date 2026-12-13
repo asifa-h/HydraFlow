@@ -15,3 +15,13 @@ VERIFIED scripts/rehearse.ps1 at f5431f2 on Windows with Docker 29.10.1, Compose
 The six public products acknowledged 307 records. The simulator acknowledged 25. The archived envelopes arrived in groups of 500 and 180 across 20 and seven objects respectively. Spark published 307 real and 20 synthetic revisions. Airflow run scheduled__2026-12-13T07:00:00+00:00 succeeded from 08:05:18.818028 to 08:05:35.398356 UTC. Receipt 82148026-9d3b-58c8-a7d0-a2baeb8d4c40 referenced Silver 49872829224581532 and Gold 1925636799980011444.
 
 The validation job resumed from savepoint-e4bd30-f8e21c53943d. Count, distinct count and MD5 of the ordered event IDs agreed before and after restart at 327 / 327 / 2dcb304a99d340c8f5efb5a957af5391. The USGS test traced c6c990a2ddf3a086edef2a0b8aa238046ed1b9aa762db02d07841daa2b158901 at partition 2 offset 0 both times. Two Edge tests passed before the restart in 15.0 s and again in 14.8 s with optional services absent. Local evidence is in .runtime/rehearsal-output.log.
+
+## Independent warehouse queries on 13 December 2026
+
+On the stopped fresh checkout, scripts/verify-analytics.ps1 started its PostgreSQL, MinIO and Trino dependencies independently. Receipt 82148026-9d3b-58c8-a7d0-a2baeb8d4c40 matched 327 Silver revisions, 307 distinct real samples in Gold and 327 serving rows. dbt returned 13 of 13, then 10 of 10 on the selected incremental build, with zero errors or skips. The source freshness test and documentation generation passed. The nine queries returned the following row counts.
+
+| Quality | Gauge trends | History | Hourly | Regional rain | Freshness | Stations | Threshold joins | Window |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 7 | 9 | 144 | 307 | 3 | 7 | 18 | 3 | 48 |
+
+Threshold joins are query results and confer no hazard classification. The local dbt client warned about certificate validation defaults. Keep this private HTTP lab isolated. Configure and validate TLS before shared operation. The three test services stopped after verification.

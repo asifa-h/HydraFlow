@@ -29,3 +29,11 @@ Can one overall quality score prove accuracy? Accuracy requires a suitable refer
 [Official reference](https://json-schema.org/understanding-json-schema/)
 
 Follow [the batch checks](../runbooks/quality.md) from XCom to the transaction and report. Write a negative test combining a duplicate canonical key with valid event IDs. Explain how a locally readable event can still be rejected during registry migration.
+
+## Test contracts separately from freshness
+
+Run .\scripts\verify-quality.ps1 against the latest publication. quality/check.py evaluates a consistent read with a 50,000-row local limit. Inspect /api/v1/quality for the 20 checks and older_or_future. In the observed run all structural checks passed while seven sources fell outside the age window. The [registry experiment](../runbooks/registry.md) used a different compatibility test.
+
+**Independent exercise**
+
+Write a reader test that adds an optional field, omits a required field and changes an ID type. Compare it with the registry dry run. Why can a reader accept a new field while a registry rejects it under the open-object policy?

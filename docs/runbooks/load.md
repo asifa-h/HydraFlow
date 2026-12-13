@@ -38,3 +38,20 @@ The separate rebalance probe splits three partitions between two members, closes
 | Spark to PostgreSQL | The serving transaction inserts distinct event IDs with a primary key and records both snapshots. There is no single atomic transaction spanning Kafka, Iceberg and PostgreSQL. |
 
 To investigate a timeout, inspect progress.json, the sampled checkpoint history, stats.txt and the lab JobManager logs. A RUNNING job can still have initializing tasks. Check for an advancing completed checkpoint and new output. The first Windows bind-mounted recovery timed out. The lab now uses a shared named volume for checkpoint state. Never redirect an existing live restore pointer to an empty volume.
+
+## Using the results
+
+After successful runs execute `.\scripts\export-reports.ps1` in the original checkout. Refresh Engineering to view reconciled scalar results. This deliberately excludes failed runs. Retain each failure in the experiment directory and summarize it separately in BENCHMARK_RESULTS.md. A missing report has no inferred performance value.
+
+## Larger installation configuration for evaluation
+
+For a larger host, use separate stateful brokers and a controller quorum, with replication factor 3, minimum ISR 2 and producer acknowledgements set to all. The isolated replication YAML demonstrates these settings on one host. Use distinct failure domains, authenticated listeners and a planned offset migration before moving a primary stream. Persist Flink checkpoints in shared durable storage. Increase partition count and operator parallelism together after checking key skew, state restore cost and sink capacity. Configure the scheduler with an external metadata database and place the catalogue, storage and backups on independently recoverable infrastructure.
+
+A proposed larger test host has 32 GiB RAM, 16 logical cores and at least 100 GiB free for test state. This is an unverified planning assumption. The runner checks a 6 GiB reserve plus ten times the count times payload bytes plus overhead. Recheck broker retention, the 420 MiB probe limit, local SQLite ledger, Spark driver limit and deadlines before increasing count. Begin with the recorded 100/s and 250/s workloads. Candidate commands for a separate capacity trial follow.
+
+```powershell
+.\reliability-lab\run-load.ps1 -EnableTest -Rate 500 -Count 100000 -FailAfter 60
+.\reliability-lab\run-load.ps1 -EnableTest -Rate 1000 -Count 100000 -FailAfter 35
+```
+
+Proceed to a million records only after the first two runs close with zero final differences and adequate headroom. Ten million at 1,000/s requires 10,000 seconds of generation alone. No throughput or recovery result is claimed for these sizes.

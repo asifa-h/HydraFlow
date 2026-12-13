@@ -18,3 +18,11 @@ After a successful Spark batch, run `.\scripts\verify-analytics.ps1`. Inspect th
 A failed uniqueness test can skip dependent models. Inspect the failed test and its compiled SQL before trusting the mart. Compare the real-source freshness result with `analytics/sql/source-freshness.sql`. Which timestamp measures retrieval freshness? Compare the most recent ingestion time with the current time. For observations, examine the latest valid time separately. Forecasts and historical reanalysis have different valid-time semantics.
 
 [Official model documentation](https://docs.getdbt.com/docs/build/models)
+
+## Check a model against its inputs
+
+Use .\scripts\verify-analytics.ps1 after publication. dbt compiles references into Trino queries and builds objects under hydro.marts. Check the second incremental build as well as the first. Match manifest.json and run_results.json to one invocation before reading lineage. An incompatible native dbt wrapper can fail after dbt itself succeeds.
+
+**Independent exercise**
+
+Add a singular test that returns any real-only mart row derived from a synthetic origin. On an isolated fixture, deliberately include a simulated record and verify the test fails. How would an incremental filter miss a correction to yesterday's reading?

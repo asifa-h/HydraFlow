@@ -25,3 +25,11 @@ Read service logs before retrying. A healthy dependency can still contain zero r
 Which data survives container recreation? Named volumes and bind-mounted spools, subject to the host's own durability. Stop the project with its savepoint script and verify persistent rows on resume. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
 
 [Official reference](https://docs.docker.com/compose/)
+
+## Prove project isolation
+
+scripts/rehearse.ps1 creates a separate clone. HYDRA_PROJECT selects a Compose name, while the five port variables choose loopback bindings. Generated credentials, file mounts and named volumes are independent. The default project uses a single Docker host. Check the health of Kafka and Flink before looking for a serving row.
+
+**Independent exercise**
+
+Write a PowerShell test that reads only the network names, volume names and host IPs from the in-memory Compose model. Reject a fixed shared volume name or a wildcard host binding. Test it against two temporary JSON objects. Why would changing only the published port leave state shared?

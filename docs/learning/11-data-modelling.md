@@ -25,3 +25,11 @@ A failed publish rolls back the serving transaction. A later retry can reuse sta
 Can a mean of water level and discharge be interpreted? Their units and physical quantities are different. Create a local query grouping readings by unit as well as measurement type. To check your answer, identify the input, durable output and failure boundary using a concrete project record. Use the chapter number in LEARNING_ROADMAP.md to place this exercise in the sequence.
 
 [Official reference](https://www.postgresql.org/docs/16/ddl-constraints.html)
+
+## Choose the correct grain
+
+Query serving.observation by origin and group the records by source, site, kind and unit. Compare the Java revision ID with the ranking in batch/materialize.py. Preserve original units, station datum and provider series when comparing revisions. Read the daily model output separately from the gauge records.
+
+**Independent exercise**
+
+Build a SQL fixture with two corrections, a second series at the same station and one synthetic record. Write a deterministic latest-revision view and assert its grain. Which key prevents a forecast issued for the same valid time from overwriting a gauge observation?

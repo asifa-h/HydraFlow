@@ -20,3 +20,11 @@ Locate the simulator key in a partition. Compare the high watermark and the stre
 ## Experiment and assessment
 
 Repeat the same seed. Compare producer offsets and event IDs. Why can two different offsets describe the same revision? Why can a partition count increase move a station key to a different partition? Explain when a consumer rebalance occurs. Implement a read-only lag report for one group. Move on to Java source parsing, then Flink state and checkpoint recovery. [Apache Kafka design](https://kafka.apache.org/44/design/design/)
+
+## Observe a leader change
+
+Run .\reliability-lab\verify-replication.ps1 -EnableTest independently after building the API image. Compare reliability-lab/replication.yml with docker-compose.yml. Three KRaft voters maintain metadata in this lab. Each tested partition has three replicas. Inspect replication.py for the all-acknowledgements producer and the two minimum ISR settings. Check the controller quorum before diagnosing a rejected write.
+
+**Independent exercise**
+
+Add a pure function to classify a captured partition state as fully replicated, writable with fewer replicas or below minimum ISR. Cover ISR sizes 3, 2 and 1 with tests. Why did broker code 19 appear only for the strict topic when one broker stopped?

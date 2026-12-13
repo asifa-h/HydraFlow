@@ -207,3 +207,15 @@ Publish only source configuration, station configuration and the existing statio
 ## ADR-017 · Immutable archive segments
 
 Keep individual provider bytes and request manifests unchanged. Batch Kafka envelopes into checksummed JSON Lines with lossless base64. Object names include topic, partition, first and last offsets, UTC time bucket, sanitized source and content hash. The consumer explicitly commits next offsets only after all writes return. A crash can yield overlapping segments when poll boundaries change. Bronze merges by coordinate and Silver by event ID. The processed-object ledger advances transactionally with serving publication. Event time never gates admission. Object keys must remain immutable. An empty delta reuses the last successful receipt and its pinned snapshots. The writer limits via HYDRA_ARCHIVE_MESSAGES, HYDRA_ARCHIVE_BYTES, HYDRA_ARCHIVE_SECONDS, HYDRA_ARCHIVE_GROUP_SECONDS, HYDRA_ARCHIVE_BY_SOURCE and HYDRA_ARCHIVE_COMPRESSION are configured in compose.storage.yml.
+
+## ADR-018 · Evidence for dataset links
+
+Record native Airflow and Spark runs in Marquez. Emit the publication edge at the observed application boundary. Use matching dbt invocation IDs and successful model results for the Trino adapter. Retain failed wrapper events. Missing upstream edges remain visible gaps. This limits coverage but makes each reported link auditable.
+
+## ADR-019 · Optional work and report visibility
+
+Keep costly services behind explicit Compose profiles. The base scheduler can publish independently of Trino, quality and lineage. Store post-publication quality results with a batch UUID. Serve load and registry summaries through a restricted read-only directory and label them archived. Only a live check can report service readiness. Avoid exposing Docker controls, environment files and experiment ledgers to the API.
+
+## ADR-020 · Satellite identity and coverage
+
+Keep satellite estimates in a separate grid contract. A granule, cell and time interval identify the measurement. Carry the missing mask and valid cell count through aggregation. The station contract and the IMERG grid have different grains. Fixture tests use a separate catalogue and cannot populate real satellite summaries.

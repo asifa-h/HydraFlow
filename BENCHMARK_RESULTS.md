@@ -1,6 +1,6 @@
 # Benchmark results
 
-On 2026-12-06 the dedicated Flink worker restarted during a 316-input development run (291 API records, 25 simulator messages). Checkpoint 13 restored and checkpoint 14 completed within 31.679 seconds measured from restart invocation, polling every two seconds. The engine had 12 logical CPUs and 7.61 GiB. See reliability-lab/restart-worker.ps1. This measures worker recovery for one job; throughput and data-loss benchmarks are pending. The 1,000 events/s and 10 million rows in the specification are targets. Record dataset, seed, hardware, interval, retries, missing records, duplicate identities, p50/p95/p99 and peak memory with each measured run.
+On 2026-12-06 the dedicated Flink worker restarted during a 316-input development run (291 API records, 25 simulator messages). Checkpoint 13 restored and checkpoint 14 completed within 31.679 seconds measured from restart invocation, polling every two seconds. The engine had 12 logical CPUs and 7.61 GiB. See reliability-lab/restart-worker.ps1. This first exercise measured worker recovery for one job. See the later sustained runs for measured throughput and ID reconciliation. The 1,000 events/s and 10 million rows in the specification are targets. Record dataset, seed, hardware, interval, retries, missing records, duplicate identities, p50/p95/p99 and peak memory with each measured run.
 
 ## Two-job worker recovery on 12 December 2026
 
@@ -73,3 +73,13 @@ scripts/inspect-iceberg.ps1 -CompactSilver found 20 Bronze, one Gold and ten Sil
 Run `.\reliability-lab\verify-replication.ps1 -EnableTest` after the normal API image build. The dedicated hydraflow-replication Compose project has no host ports, an internal network, three 670 MiB limits and independent persistent storage. The combined KRaft controllers and brokers share one Docker host. The experiment stops the three test services on exit. It has no access to the primary broker's volume.
 
 Run dbe13cce81454cb6 assigned initial leaders 1, 2 and 3 with three replicas for every partition. The observer used all-replica acknowledgements. After stopping b1, partition 0 moved to b2, with brokers 2 and 3 in sync. The normal topic with minimum ISR 2 accepted a record on each partition. A separate control topic with minimum ISR 3 rejected its write with broker code 19. The control preserved controller quorum throughout the test. On recovery every partition had all three in sync. The observer read nine synthetic normal records and two control records and verified their exact IDs and ordering. Broker 2 and 3 memory samples before interruption were 276.3 and 303.4 MiB. This is single-host failover evidence for the isolated profile only.
+
+## Independent warehouse queries on 13 December 2026
+
+On the stopped fresh checkout, scripts/verify-analytics.ps1 started its PostgreSQL, MinIO and Trino dependencies independently. Receipt 82148026-9d3b-58c8-a7d0-a2baeb8d4c40 matched 327 Silver revisions, 307 distinct real samples in Gold and 327 serving rows. dbt returned 13 of 13, then 10 of 10 on the selected incremental build, with zero errors or skips. The source freshness test and documentation generation passed. The nine queries returned the following row counts.
+
+| Quality | Gauge trends | History | Hourly | Regional rain | Freshness | Stations | Threshold joins | Window |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 7 | 9 | 144 | 307 | 3 | 7 | 18 | 3 | 48 |
+
+Threshold joins are query results and confer no hazard classification. The local dbt client warned about certificate validation defaults. Keep this private HTTP lab isolated. Configure and validate TLS before shared operation. The three test services stopped after verification.

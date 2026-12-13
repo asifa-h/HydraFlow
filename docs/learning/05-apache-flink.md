@@ -11,3 +11,11 @@ Try a synthetic invalid unit and inspect hydro.dead-letter. Explain why a very h
 ### Exercise under load
 
 Run the [load lab](../runbooks/load.md). Open the SQLite ledger and join output to ack by partition and offset. Write a query for event IDs whose validated output appeared twice after recovery. Explain why a Kafka sink can repeat those records despite the keyed TTL. Change the negative test to introduce an unexpected ID while keeping counts equal. Explain why a running JobManager alone cannot certify that every window task recovered.
+
+## Observe the entire recovery
+
+With the lab prerequisites in place, run the continuous test in [the load runbook](../runbooks/load.md). The JobManager coordinates state recovery, but source, keyed operators and sink must all resume. Compare checkpoints.latest.restored and completed with the vertices used by scripts/smoke-test.ps1. A named volume reduced a restore problem in the lab. Main savepoints still reside on the host mount.
+
+**Independent exercise**
+
+Build a parser for saved Flink job and checkpoint JSON. Make it reject an initializing window task, a missing checkpoint and a restored job with no subsequent completion. What can a checkpoint prove about a Kafka sink that may write a record twice?
