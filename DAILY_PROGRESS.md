@@ -58,3 +58,11 @@ TESTED the [security and operations controls](docs/runbooks/security.md). Both C
 ## Control Center integration on 13 December 2026
 
 VERIFIED frontend/src/Engineering.tsx with backend/api.py, scripts/export-reports.ps1 and scripts/verify-registry.ps1 -Samples. The first registry rerun failed during API replacement. The retry verified 351 measurements and 12 documents. Three reconciled experiments, 350 processed objects, two quality reports and 20 Marquez jobs were visible through the API. Primary CDC and satellite were unconfigured. TypeScript and Vite passed with a map chunk warning. Both Playwright tests passed in 15.1 s, including mobile navigation and an interrupted request. See [Engineering](docs/images/engineering.png).
+
+## Clean installation and restart on 13 December 2026
+
+VERIFIED scripts/rehearse.ps1 at f5431f2 on Windows with Docker 29.10.1, Compose 5.8.1, 12 CPUs and 8,173,273,088 bytes of Docker memory. Host free space before the pause was 25,099,845,632 bytes. The local Git clone used hydraflow-fresh58f56324, separate generated credentials, a project network, independent volumes and ports 28500 through 28504. Docker images and the host package caches were available. The script bootstrapped Maven, checked Spark dependencies and ran npm ci. Nine Java tests passed.
+
+The six public products acknowledged 307 records. The simulator acknowledged 25. The archived envelopes arrived in groups of 500 and 180 across 20 and seven objects respectively. Spark published 307 real and 20 synthetic revisions. Airflow run scheduled__2026-12-13T07:00:00+00:00 succeeded from 08:05:18.818028 to 08:05:35.398356 UTC. Receipt 82148026-9d3b-58c8-a7d0-a2baeb8d4c40 referenced Silver 49872829224581532 and Gold 1925636799980011444.
+
+The validation job resumed from savepoint-e4bd30-f8e21c53943d. Count, distinct count and MD5 of the ordered event IDs agreed before and after restart at 327 / 327 / 2dcb304a99d340c8f5efb5a957af5391. The USGS test traced c6c990a2ddf3a086edef2a0b8aa238046ed1b9aa762db02d07841daa2b158901 at partition 2 offset 0 both times. Two Edge tests passed before the restart in 15.0 s and again in 14.8 s with optional services absent. Local evidence is in .runtime/rehearsal-output.log.

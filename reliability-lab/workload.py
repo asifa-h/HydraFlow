@@ -3,10 +3,8 @@ import hashlib
 import json
 import math
 import os
-import queue
 import random
 import sqlite3
-import threading
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
