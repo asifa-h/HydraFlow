@@ -4,6 +4,12 @@ services:
     profiles: [batch]
     entrypoint: ["/usr/bin/python3","/hydra/job_server.py"]
     mem_limit: 1850m
+    healthcheck:
+      test: ["CMD","python3","-c","from urllib.request import urlopen; urlopen('http://localhost:8090/ready', timeout=6)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
     restart: unless-stopped
     environment:
       AWS_ACCESS_KEY_ID: hydra-store

@@ -1,4 +1,11 @@
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+.venv/
+.vscode/
 .runtime/
 .tools/
 target/

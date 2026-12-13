@@ -13,3 +13,5 @@ Start-HydraFlinkJob -JobName 'HydraFlow isolated historical replay' -Class 'io.h
 docker compose --profile '*' up -d --build replay
 if ($LASTEXITCODE) { throw 'Replay worker startup failed' }
 'enabled' | Set-Content .runtime/replay-enabled
+[void][IO.Directory]::CreateDirectory((Join-Path $PWD '.runtime/monitoring'))
+Copy-Item -LiteralPath .runtime/replay-enabled -Destination .runtime/monitoring/replay-enabled -Force

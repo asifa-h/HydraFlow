@@ -25,6 +25,12 @@ services:
     <<: *flink
     command: jobmanager
     mem_limit: 900m
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://127.0.0.1:8081/overview"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
     ports: ["127.0.0.1:${HYDRA_FLINK_PORT:-18081}:8081"]
     depends_on:
       kafka: {condition: service_healthy}
@@ -32,4 +38,10 @@ services:
     <<: *flink
     command: taskmanager
     mem_limit: 1250m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://jobmanager:8081/overview | grep -Eq 'taskmanagers[^0-9]*[1-9]'"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
     depends_on: [jobmanager]

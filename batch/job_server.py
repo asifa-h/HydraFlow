@@ -4,10 +4,21 @@ import os
 import json
 import subprocess
 import uuid
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Lock
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+running = Lock()
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != "/ready":
+            return self.send_error(404)
+        ready = all(glob.glob("/hydra-jars/"+pattern) for pattern in
+                    ("iceberg-spark-runtime-*.jar","hadoop-aws-*.jar","postgresql-*.jar","aws-java-sdk-bundle-*.jar"))
+        self.send_response(204 if ready and os.access("/opt/spark/bin/spark-submit",os.X_OK) else 503)
+        self.end_headers()
+
     def do_POST(self):
         if self.path != "/materialize":
             return self.send_error(404)
@@ -35,14 +46,18 @@ class Handler(BaseHTTPRequestHandler):
         jars = ",".join(paths)
         cmd = ["/opt/spark/bin/spark-submit", "--master", "local[2]", "--driver-memory", "640m",
                "--conf", "spark.ui.enabled=false", *listener, "--jars", jars, "/hydra/materialize.py", run]
+        if not running.acquire(blocking=False):
+            return self.send_error(409, "A materialization is already in progress")
         try:
             subprocess.run(cmd, check=True, timeout=900)
         except (subprocess.SubprocessError, OSError):
-            return self.send_error(503, "Batch did not complete; see the batch service log")
+            return self.send_error(503, "Batch did not complete. See the batch service log")
+        finally:
+            running.release()
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps({"run_id": run, "status": "completed"}).encode())
 
 
 if __name__ == "__main__":
-    HTTPServer(("0.0.0.0", 8090), Handler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", 8090), Handler).serve_forever()

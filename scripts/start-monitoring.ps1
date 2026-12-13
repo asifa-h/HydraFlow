@@ -9,7 +9,11 @@ foreach ($service in 'api','jobmanager','taskmanager','airflow','archiver','kafk
     if ($running -notcontains $service) { throw "$service is offline. Run scripts/resume.ps1 first." }
 }
 
-docker compose --profile '*' up -d --build --wait grafana
+[void][IO.Directory]::CreateDirectory((Join-Path $PWD '.runtime/monitoring'))
+if (Test-Path .runtime/replay-enabled) {
+    Copy-Item -LiteralPath .runtime/replay-enabled -Destination .runtime/monitoring/replay-enabled -Force
+}
+docker compose --profile '*' up -d --build --no-deps --wait exporter prometheus grafana
 if ($LASTEXITCODE) { throw 'Monitoring startup failed' }
 & .\scripts\sample-resources.ps1
 $watcher = Join-Path $PSScriptRoot 'sample-resources.ps1'

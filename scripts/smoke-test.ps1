@@ -14,12 +14,17 @@ for ($attempt = 0; $attempt -lt 30; $attempt++) {
     $jobs = (Invoke-RestMethod $overview -TimeoutSec 5).jobs
     $runningNames = @($jobs | Where-Object state -eq 'RUNNING' | ForEach-Object name)
     $missing = foreach ($name in $requiredJobs) {
-        if (@($runningNames -eq $name).Count -ne 1) { $name }
+        if (@($runningNames -eq $name).Count -ne 1) { $name; continue }
+        $job=$jobs | Where-Object { $_.name -eq $name -and $_.state -eq 'RUNNING' }
+        $jobUrl="http://127.0.0.1:$($cfg.services.jobmanager.ports[0].published)/jobs/$($job.jid)"
+        $tasks=(Invoke-RestMethod $jobUrl -TimeoutSec 5).vertices
+        $completed=(Invoke-RestMethod "$jobUrl/checkpoints" -TimeoutSec 5).latest.completed
+        if (!$tasks -or @($tasks | Where-Object status -ne 'RUNNING').Count -or !$completed) { $name }
     }
     if (!$missing.Count) { break }
     Start-Sleep -Seconds 2
 }
-if ($missing.Count) { throw "Expected exactly one running Flink job for: $($missing -join ', ')" }
+if ($missing.Count) { throw "Expected one running and checkpointed Flink job with active operators for $($missing -join ', ')" }
 Get-Content -Raw tests/end-to-end/provenance.py | docker compose --profile '*' exec -T archiver python -
 if ($LASTEXITCODE) { throw 'Source to serving provenance check failed' }
 if ($Browser) {

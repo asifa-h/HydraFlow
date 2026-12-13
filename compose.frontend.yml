@@ -17,7 +17,12 @@ services:
     profiles: [frontend]
     restart: unless-stopped
     mem_limit: 240m
-    command: ["uvicorn","backend.api:app","--host","0.0.0.0","--port","8000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    logging: {driver: local, options: {max-size: 8m, max-file: "3"}}
+    command: ["uvicorn","backend.api:app","--host","0.0.0.0","--port","8000","--no-access-log","--no-server-header"]
     ports: ["127.0.0.1:${HYDRA_API_PORT:-18000}:8000"]
     environment:
       READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}

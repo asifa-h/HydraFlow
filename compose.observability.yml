@@ -10,7 +10,8 @@ services:
       READER_PASSWORD: ${HYDRA_READER_PASSWORD:-}
     volumes:
       - ./monitoring:/app/monitoring:ro
-      - ./.runtime:/spool:ro
+      - ./.runtime/manifests:/spool/manifests:ro
+      - ./.runtime/monitoring:/spool/monitoring:ro
     depends_on:
       migrate: {condition: service_completed_successfully}
       kafka: {condition: service_healthy}

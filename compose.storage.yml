@@ -78,7 +78,9 @@ services:
     depends_on:
       kafka: {condition: service_healthy}
       store-init: {condition: service_completed_successfully}
-    volumes: [./.runtime:/spool:ro]
+    volumes:
+      - ./.runtime/bronze:/spool/bronze:ro
+      - ./.runtime/manifests:/spool/manifests:ro
 volumes:
   minio-data:
   postgres-data:

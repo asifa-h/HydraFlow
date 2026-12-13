@@ -81,7 +81,7 @@ def flink(registry):
     failures = gauge(registry, "flink_checkpoint_failures", "Failed checkpoints during this job lifetime.", "stream")
     for name, stream in [(LIVE_JOB, "live"), (REPLAY_JOB, "replay")]:
         active = [j for j in jobs if j["name"] == name and j["state"] == "RUNNING"]
-        if stream == "replay" and not active and not Path("/spool/replay-enabled").exists():
+        if stream == "replay" and not active and not Path("/spool/monitoring/replay-enabled").exists():
             continue
         status.labels(stream).set(len(active) == 1)
         if len(active) != 1:

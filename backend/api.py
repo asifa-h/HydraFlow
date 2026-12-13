@@ -38,7 +38,18 @@ async def correlation(request: Request, call_next):
     trace = str(uuid.uuid4())
     response = await call_next(request)
     response.headers["X-Request-ID"] = trace
-    logging.getLogger("uvicorn.error").info(json.dumps({"trace": trace, "route": request.url.path, "status": response.status_code}))
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    elif request.url.path not in ("/docs","/redoc","/docs/oauth2-redirect"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:")
+    route = getattr(request.scope.get("route"), "path", "static")
+    logging.getLogger("uvicorn.error").info(json.dumps({"trace": trace, "route": route, "status": response.status_code}))
     return response
 
 

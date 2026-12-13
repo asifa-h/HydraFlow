@@ -42,3 +42,7 @@ VERIFIED in compose.quality.yml, quality/check.py and orchestration/dags/materia
 ## Kafka replication on 13 December 2026
 
 VERIFIED in reliability-lab/replication.yml, replication.py and verify-replication.ps1. [Three-broker acceptance](BENCHMARK_RESULTS.md#three-broker-acceptance-on-13-december-2026) passed. The normal deployment still has one broker.
+
+## Local hardening on 13 December 2026
+
+TESTED the [security and operations controls](docs/runbooks/security.md). Both Compose models rendered. Smoke required active operators and completed checkpoints on live and replay, then verified USGS-02292740 partition 2 offset 17 through the serving snapshots. Rebuilt reader returned CSP and HTTP 403 for a tokenless replay request. No leaks found in the 15-commit Git scan. Backend Python advisory findings fell from 12 to zero in that scan. Java, OS and optional images have no equivalent clearance.

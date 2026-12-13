@@ -50,3 +50,7 @@ Verified an isolated snapshot, metadata changes, threshold freshness propagation
 5. Confirmed an IMERG Final V07B granule using NASA CMR. The project has no Earthdata token or matching file. An explicitly synthetic HDF5 subset passed scaling, missing-value, half-hour depth and Parquet checks. Offline Spark verified four unique cells through two merges and an area-weighted summary. [Access and fixture scope](docs/runbooks/imerg.md).
 
 6. Verified leadership movement, minimum-ISR rejection, replica rejoin and exact readback of eleven synthetic records in the independent three-node lab. Stopped all three test brokers.
+
+## Local hardening on 13 December 2026
+
+TESTED the [security and operations controls](docs/runbooks/security.md). Both Compose models rendered. Smoke required active operators and completed checkpoints on live and replay, then verified USGS-02292740 partition 2 offset 17 through the serving snapshots. Rebuilt reader returned CSP and HTTP 403 for a tokenless replay request. No leaks found in the 15-commit Git scan. Backend Python advisory findings fell from 12 to zero in that scan. Java, OS and optional images have no equivalent clearance.
